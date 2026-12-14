@@ -3,7 +3,7 @@ import HrZones from './HrZones.jsx'
 import EffortList from './EffortList.jsx'
 
 /** Resumo do arquivo do relógio: números principais e parciais por km. */
-export default function WatchSummary({ watch: w, officialKm, efforts = [] }) {
+export default function WatchSummary({ watch: w, officialKm, efforts = [], reimportTo = null }) {
   const full = w.splits.filter((s) => !s.partial)
   const secs = full.map((s) => s.sec)
   const best = secs.length ? Math.min(...secs) : null
@@ -27,7 +27,7 @@ export default function WatchSummary({ watch: w, officialKm, efforts = [] }) {
         {w.elevGainM != null && (<><dt>Subida acumulada</dt><dd>{w.elevGainM} m</dd></>)}
       </dl>
       {w.hrHist && <div style={{ margin: '10px 0' }}><HrZones hist={w.hrHist} hasIntervals title="Zonas de FC na prova" /></div>}
-      <EffortList efforts={efforts} />
+      <EffortList efforts={efforts} reimportTo={reimportTo} />
       {w.splits.length > 0 && (
         <table className="splits">
           <caption className="sr-only">Parciais por quilômetro</caption>

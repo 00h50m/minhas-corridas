@@ -117,7 +117,7 @@ export function analyzeRace(race, races, goals = [], workouts = []) {
       items.push({
         tone: 'ok',
         title: `Recorde nos ${nome} dentro da prova`,
-        text: `Pelo relógio, seus ${nome} mais rápidos nesta atividade foram ${formatDuration(top.sec)} (${formatPace(top.sec / top.km)}), ${formatDuration(top.prev.sec - top.sec)} abaixo do recorde anterior (${formatDuration(top.prev.sec)}, ${top.prev.name}${top.prev.kind === 'oficial' ? ', oficial' : ''}).${oficial ? ` O tempo oficial da prova (${formatDuration(res.netTime)}) inclui os metros a mais que o relógio mediu, por isso o recorde oficial não muda.` : ''}`
+        text: `${top.manual ? 'Pelo que você informou' : top.approx ? 'Pela soma das parciais de 1 km (estimativa; importe o .FIT de novo para o valor exato)' : 'Pelo relógio'}, seus ${nome} mais rápidos nesta atividade foram ${top.approx ? 'cerca de ' : ''}${formatDuration(top.sec)} (${formatPace(top.sec / top.km)}), ${formatDuration(top.prev.sec - top.sec)} abaixo do recorde anterior (${formatDuration(top.prev.sec)}, ${top.prev.name}${top.prev.kind === 'oficial' ? ', oficial' : ''}).${oficial ? ` O tempo oficial da prova (${formatDuration(res.netTime)}) inclui os metros a mais que o relógio mediu, por isso o recorde oficial não muda.` : ''}`
       })
     }
   }

@@ -158,7 +158,7 @@ export default function RaceDetail() {
               {res.watch && (
                 <>
                   <div className="list-group-title" style={{ marginTop: 16 }}>Do relógio</div>
-                  <WatchSummary watch={res.watch} officialKm={res.officialDistanceKm} efforts={resultEffortComparison(res, { races, workouts, selfRaceId: r.id })} />
+                  <WatchSummary watch={res.watch} officialKm={res.officialDistanceKm} efforts={resultEffortComparison(res, { races, workouts, selfRaceId: r.id })} reimportTo={`/corridas/${r.id}/resultado`} />
                 </>
               )}
               {!res.watch && res.bestSplit && <EffortList efforts={resultEffortComparison(res, { races, workouts, selfRaceId: r.id })} />}

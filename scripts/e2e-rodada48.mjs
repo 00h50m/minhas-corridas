@@ -27,7 +27,9 @@ const submit = () => p.evaluate(() => document.querySelector('form button[type=s
 
 const races = [
   { id: 'eco', name: 'Eco XII', date: '2026-11-08', status: 'concluida', distanceKm: 5, state: 'SP', result: { isOfficial: true, officialDistanceKm: 5, netTime: 2267 } },
-  { id: 'nr', name: 'Night Run', date: '2026-12-12', status: 'concluida', distanceKm: 5.46, state: 'SP', result: null }
+  { id: 'nr', name: 'Night Run', date: '2026-12-12', status: 'concluida', distanceKm: 5.46, state: 'SP', result: null },
+  // importada antes do cálculo exato: só as parciais (soma dos 5 primeiros km = 38:20)
+  { id: 'ant', name: 'Prova antiga', date: '2026-12-13', status: 'concluida', distanceKm: 5.46, state: 'SP', result: { isOfficial: true, officialDistanceKm: 5.46, netTime: 2392, watch: { source: 'gpx', fileName: 'a.gpx', distanceKm: 5.462, elapsedSec: 2404, splits: [460, 460, 460, 460, 460].map((sec, i) => ({ km: i + 1, sec })).concat([{ km: 5.462, sec: 173, partial: 462 }]) } } }
 ]
 await p.goto(BASE + '/', { waitUntil: 'networkidle0' })
 await p.evaluate((r) => { localStorage.clear(); localStorage.setItem('minhas-corridas:v1', JSON.stringify({ version: 2, races: r, goals: [], workouts: [] })); localStorage.setItem('minhas-corridas:instalar-dispensado', String(Date.now())) }, races)
@@ -65,6 +67,18 @@ await p.goto(BASE + '/corridas/nr/resultado', { waitUntil: 'networkidle0' })
 const kept = await p.$eval('#bestTime', (e) => e.value)
 if (!kept.includes('37') || !kept.includes('11')) throw new Error('Não guardou: ' + kept)
 ok('Ao editar o resultado, o trecho continua lá')
+
+// 4. Prova importada antes: valores marcados como estimativa, com o caminho para o valor exato
+await p.goto(BASE + '/corridas/ant', { waitUntil: 'networkidle0' })
+await p.waitForSelector('[data-testid=efforts-approx]')
+const ap = await T('[data-testid=efforts]')
+for (const x of ['estimados pelas parciais', '≈ 38:20', 'Valores estimados', '.FIT', 'Importar o arquivo de novo']) if (!ap.toLowerCase().includes(x.toLowerCase())) throw new Error(`Estimativa sem “${x}”: ${ap}`)
+const cols = await p.$eval('.efforts-table thead tr', (tr) => [...tr.children].map((c) => Math.round(c.getBoundingClientRect().left)))
+if (!(cols[1] - cols[0] > 60)) throw new Error('Cabeçalho colado: ' + cols)
+await p.screenshot({ path: `${SHOTS}/r48-estimado.png`, fullPage: true })
+await p.click('[data-testid=efforts-reimport]')
+await p.waitForFunction(() => location.pathname === '/corridas/ant/resultado')
+ok('Prova importada antes: “≈ 38:20”, aviso de valores estimados, dica do .FIT e link para importar de novo; cabeçalho da tabela alinhado')
 
 for (const W of [320, 1280]) {
   await p.setViewport({ width: W, height: 800, isMobile: W < 1000, hasTouch: W < 1000 })

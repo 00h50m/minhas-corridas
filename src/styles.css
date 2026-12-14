@@ -511,6 +511,8 @@ details.link-import { margin-top: 0; }
 .splits th, .splits td { padding: 6px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 700; }
 .splits thead th { font-size: 12px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.5px; }
 .splits tbody th { width: 52px; }
+.efforts-table tbody th, .efforts-table thead th:first-child { width: 34%; padding-right: 12px; }
+.efforts-table td:last-child, .efforts-table thead th:last-child { text-align: right; }
 .splits td:nth-child(2) { white-space: nowrap; padding-right: 10px; }
 .splits .bar-cell { width: 38%; }
 .splits .bar-cell span { display: block; height: 8px; border-radius: 999px; background: var(--brand-soft); }

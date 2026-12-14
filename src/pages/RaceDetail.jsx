@@ -13,6 +13,7 @@ import FinalStretch from '../components/FinalStretch.jsx'
 import { showStretch } from '../lib/finalStretch.js'
 import Attachments from '../components/Attachments.jsx'
 import WatchSummary from '../components/WatchSummary.jsx'
+import { effortComparison } from '../lib/bestEfforts.js'
 import { RaceAnalysis, RacePlan } from '../components/Analysis.jsx'
 import { IconBell, IconCompare, IconFlag, IconShare } from '../components/Icons.jsx'
 import { comparableRaces } from '../lib/compare.js'
@@ -39,7 +40,7 @@ function slug(s) {
 
 export default function RaceDetail() {
   const { id } = useParams()
-  const { races, goals } = useStore()
+  const { races, goals, workouts } = useStore()
   const nav = useNavigate()
   const { confirm, notify } = useUI()
   const prof = useProfile()
@@ -156,7 +157,7 @@ export default function RaceDetail() {
               {res.watch && (
                 <>
                   <div className="list-group-title" style={{ marginTop: 16 }}>Do relógio</div>
-                  <WatchSummary watch={res.watch} officialKm={res.officialDistanceKm} />
+                  <WatchSummary watch={res.watch} officialKm={res.officialDistanceKm} efforts={effortComparison(res.watch, { races, workouts, selfRaceId: r.id })} />
                 </>
               )}
               {res.report && <p style={{ marginTop: 14, whiteSpace: 'pre-wrap' }}>{res.report}</p>}
@@ -198,7 +199,7 @@ export default function RaceDetail() {
         {res ? (
           <>
             <div className="section-title"><h2>Como foi a prova</h2></div>
-            <RaceAnalysis race={r} races={races} goals={goals} />
+            <RaceAnalysis race={r} races={races} goals={goals} workouts={workouts} />
           </>
         ) : (
           r.targetTime && r.distanceKm && !['cancelada', 'desisti'].includes(r.status) && (

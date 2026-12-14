@@ -1,8 +1,9 @@
 import { formatDuration, formatKm, formatPace } from '../lib/format.js'
 import HrZones from './HrZones.jsx'
+import EffortList from './EffortList.jsx'
 
 /** Resumo do arquivo do relógio: números principais e parciais por km. */
-export default function WatchSummary({ watch: w, officialKm }) {
+export default function WatchSummary({ watch: w, officialKm, efforts = [] }) {
   const full = w.splits.filter((s) => !s.partial)
   const secs = full.map((s) => s.sec)
   const best = secs.length ? Math.min(...secs) : null
@@ -26,6 +27,7 @@ export default function WatchSummary({ watch: w, officialKm }) {
         {w.elevGainM != null && (<><dt>Subida acumulada</dt><dd>{w.elevGainM} m</dd></>)}
       </dl>
       {w.hrHist && <div style={{ margin: '10px 0' }}><HrZones hist={w.hrHist} hasIntervals title="Zonas de FC na prova" /></div>}
+      <EffortList efforts={efforts} />
       {w.splits.length > 0 && (
         <table className="splits">
           <caption className="sr-only">Parciais por quilômetro</caption>
@@ -45,7 +47,7 @@ export default function WatchSummary({ watch: w, officialKm }) {
           </tbody>
         </table>
       )}
-      <p className="note">Dados do arquivo {w.fileName ? `“${w.fileName}”` : ''} ({w.source.toUpperCase()}). Recordes e pace oficial continuam usando a distância oficial e o tempo líquido.</p>
+      <p className="note">Dados do arquivo {w.fileName ? `“${w.fileName}”` : ''} ({w.source.toUpperCase()}). O pace e o recorde oficiais continuam usando a distância oficial e o tempo líquido; os melhores trechos acima vêm do relógio.</p>
     </div>
   )
 }

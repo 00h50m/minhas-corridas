@@ -6,8 +6,8 @@ import { IconCheck, IconInfo, IconAlert } from './Icons.jsx'
 
 const ICON = { ok: IconCheck, warn: IconAlert, info: IconInfo }
 
-export function RaceAnalysis({ race, races, goals }) {
-  const a = analyzeRace(race, races, goals)
+export function RaceAnalysis({ race, races, goals, workouts = [] }) {
+  const a = analyzeRace(race, races, goals, workouts)
   if (!a) return null
   return (
     <div className="card analysis">

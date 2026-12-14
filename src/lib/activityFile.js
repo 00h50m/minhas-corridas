@@ -3,6 +3,7 @@
 // sem os primeiros e os últimos 200 m (zona de privacidade: não mostra onde você mora).
 import { decodeFit, fitFromZip } from './fit.js'
 import { encodePolyline } from './polyline.js'
+import { bestEffortsFrom } from './bestEfforts.js'
 
 const num = (s) => (s == null ? null : Number(s))
 
@@ -253,6 +254,8 @@ function summarize({ pts: all, lapDist = 0, lapTime = 0, sport = null, totals = 
     maxHr: totals.maxHr ?? (hrs.length ? Math.max(...hrs) : null),
     elevGainM: totals.ascent ?? (all.some((p) => p.alt != null) ? elevationGain(all.map((p) => p.alt)) : null),
     splits: splitsFrom(pts),
+    // Melhor 1, 3, 5, 10… km dentro da atividade (p. ex. o 5 km mais rápido de uma prova que deu 5,4 km no relógio)
+    best: bestEffortsFrom(pts),
     track: trackFrom(all.filter((p) => isFinite(p.t)).sort((a, b) => a.t - b.t)),
     // Voltas do relógio (num treino estruturado, uma por passo): para o planejado × executado.
     laps: lapList.filter((l) => l.sec > 0).slice(0, 200).map((l) => ({ sec: Math.round(l.sec), distanceKm: Math.round(l.m || 0) / 1000, ...(l.hr > 30 && l.hr < 250 ? { avgHr: Math.round(l.hr) } : {}) })),

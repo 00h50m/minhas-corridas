@@ -3,6 +3,7 @@
 import { byDateAsc, distanceKey } from './stats.js'
 import { formatDuration, formatKm, formatPace } from './format.js'
 import { formatDateBR, todayISO } from './dates.js'
+import { effortComparison, effortLabel } from './bestEfforts.js'
 
 const pct = (a, b) => (a - b) / b
 
@@ -49,7 +50,7 @@ export function pacingFrom(splits) {
  * Análise de uma prova concluída.
  * Retorna { verdict, items: [{ tone, title, text }] } ou null se não houver resultado.
  */
-export function analyzeRace(race, races, goals = []) {
+export function analyzeRace(race, races, goals = [], workouts = []) {
   const res = race.result
   if (!res?.netTime || !res.officialDistanceKm) return null
   const km = res.officialDistanceKm
@@ -104,6 +105,21 @@ export function analyzeRace(race, races, goals = []) {
   if (res.watchDistanceKm && pct(res.watchDistanceKm, km) > 0.015) {
     const extra = Math.round((res.watchDistanceKm - km) * 1000)
     items.push({ tone: 'info', title: `${extra} m a mais no relógio`, text: `É comum (curvas, desvios e GPS). No relógio seu pace foi ${formatPace(res.netTime / res.watchDistanceKm)}; o oficial, ${formatPace(pace)}.` })
+  }
+
+  // 5b) Recorde DENTRO da prova: o relógio mediu mais que a distância oficial e o melhor trecho (ex.: 5 km) é o mais rápido que você já registrou
+  if (res.watch) {
+    const prs = effortComparison(res.watch, { races, workouts, selfRaceId: race.id }).filter((e) => e.pr)
+    const top = prs[prs.length - 1] // a maior distância em que bateu o recorde
+    if (top) {
+      const nome = effortLabel(top.km)
+      const oficial = res.isOfficial && sameDistance(res.officialDistanceKm, top.km) && res.netTime > top.sec
+      items.push({
+        tone: 'ok',
+        title: `Recorde nos ${nome} dentro da prova`,
+        text: `Pelo relógio, seus ${nome} mais rápidos nesta atividade foram ${formatDuration(top.sec)} (${formatPace(top.sec / top.km)}), ${formatDuration(top.prev.sec - top.sec)} abaixo do recorde anterior (${formatDuration(top.prev.sec)}, ${top.prev.name}${top.prev.kind === 'oficial' ? ', oficial' : ''}).${oficial ? ` O tempo oficial da prova (${formatDuration(res.netTime)}) inclui os metros a mais que o relógio mediu, por isso o recorde oficial não muda.` : ''}`
+      })
+    }
   }
 
   // 6) Comparação com provas anteriores na mesma distância (resultados oficiais)

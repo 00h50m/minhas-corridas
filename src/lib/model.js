@@ -93,7 +93,8 @@ export function emptyResult() {
     isOfficial: true, // false = registro pessoal, sem resultado oficial
     effort: null,
     report: '',
-    watch: null // resumo do arquivo do relógio (GPX/TCX): distância, tempo, FC, elevação, parciais
+    watch: null, // resumo do arquivo do relógio (GPX/TCX): distância, tempo, FC, elevação, parciais
+    bestSplit: null // melhor trecho dentro da prova informado à mão: { km, sec } (ex.: o 5 km numa prova de 5,4 km)
   }
 }
 

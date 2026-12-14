@@ -6,7 +6,7 @@ import WatchSummary from '../components/WatchSummary.jsx'
 import TimeInput from '../components/TimeInput.jsx'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { getRace, saveRace, useStore } from '../services/store.js'
-import { effortComparison } from '../lib/bestEfforts.js'
+import { EFFORT_KMS, effortComparison, effortLabel, effortsOf } from '../lib/bestEfforts.js'
 import { dropRaceHint, garminActivityFor, useGarmin } from '../services/garmin.js'
 import { getProfile } from '../services/profile.js'
 import { ageCategory } from '../lib/profile.js'
@@ -40,7 +40,9 @@ export default function ResultForm() {
     officialUrl: base.officialUrl ?? '',
     isOfficial: base.isOfficial !== false,
     effort: base.effort,
-    report: base.report ?? ''
+    report: base.report ?? '',
+    bestKm: base.bestSplit?.km ?? 5,
+    bestTime: durationToInput(base.bestSplit?.sec)
   }))
   const [errors, setErrors] = useState({})
   const [photos, setPhotos] = useState([])
@@ -83,10 +85,18 @@ export default function ResultForm() {
       isOfficial: f.isOfficial,
       effort: f.effort ?? null,
       report: f.report.trim(),
-      watch
+      watch,
+      bestSplit: null
     }
     if (f.officialDistanceKm && off == null) errs.officialDistanceKm = 'Use km, ex.: 5 ou 21,1.'
     if (f.netTime && net == null) errs.netTime = 'Tempo inválido. Digite só números: 2845 = 28:45 · 10530 = 1:05:30.'
+    if (f.bestTime) {
+      const sec = parseDuration(f.bestTime)
+      if (sec == null) errs.bestTime = 'Tempo inválido. Digite só números: 3711 = 37:11.'
+      else if (off && !(Number(f.bestKm) < off)) errs.bestTime = 'Use uma distância menor que a da prova.'
+      else if (net && sec >= net) errs.bestTime = 'O trecho precisa ser mais rápido que o tempo da prova inteira.'
+      else res.bestSplit = { km: Number(f.bestKm), sec }
+    }
     if (f.watchDistanceKm) {
       res.watchDistanceKm = parseKm(f.watchDistanceKm)
       if (res.watchDistanceKm == null) errs.watchDistanceKm = 'Use km, ex.: 5,08.'
@@ -213,6 +223,20 @@ export default function ResultForm() {
               <input id="watchDistanceKm" className="input" inputMode="decimal" value={f.watchDistanceKm} onChange={set('watchDistanceKm')} aria-invalid={inv('watchDistanceKm')} placeholder="km" />
             </Field>
           </div>
+          {(() => {
+            const kms = EFFORT_KMS.filter((k) => !off || k < off - 0.05)
+            if (!kms.length || (watch && effortsOf(watch).some((e) => !e.approx))) return null
+            return (
+              <Field label="Melhor trecho dentro da prova" optional htmlFor="bestTime" error={errors.bestTime} hint="Ex.: o 5 km que o relógio marcou numa prova que deu 5,4 km. Com o arquivo do relógio, o app calcula sozinho.">
+                <div className="grid-2">
+                  <select id="bestKm" className="input" aria-label="Distância do trecho" value={f.bestKm} onChange={(e) => setF((p) => ({ ...p, bestKm: Number(e.target.value) }))}>
+                    {kms.map((k) => <option key={k} value={k}>{effortLabel(k)}</option>)}
+                  </select>
+                  <TimeInput id="bestTime" value={f.bestTime} onChange={set('bestTime')} invalid={!!errors.bestTime} />
+                </div>
+              </Field>
+            )
+          })()}
           <div className="alert alert-ok" aria-live="polite">
             <div><b>Pace médio:</b> {livePace ? formatPace(livePace) : 'preencha tempo e distância oficial'}{livePace && net ? ` · ${formatDuration(net)}` : ''}</div>
           </div>

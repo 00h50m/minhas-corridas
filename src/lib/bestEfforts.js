@@ -71,6 +71,21 @@ export function effortsOf(watch) {
 
 const sameKm = (a, b) => distanceKey(a) === distanceKey(b)
 
+/** Melhor trecho informado à mão no resultado ({ km, sec }), se válido. */
+export function manualEffort(res) {
+  const b = res?.bestSplit
+  return b && EFFORT_KMS.includes(b.km) && b.sec > 0 ? { km: b.km, sec: Math.round(b.sec), from: null, manual: true } : null
+}
+
+/** Melhores trechos de um resultado: os do relógio e, onde o relógio não tem, o informado à mão. */
+export function effortsOfResult(res) {
+  if (!res) return []
+  const list = effortsOf(res.watch)
+  const m = manualEffort(res)
+  if (m && !list.some((e) => sameKm(e.km, m.km) && !e.approx)) return [...list.filter((e) => !sameKm(e.km, m.km)), m].sort((a, b) => a.km - b.km)
+  return list
+}
+
 /** Todos os tempos anteriores nesta distância (oficiais, relógio de outras provas e treinos), do mais rápido ao mais lento. */
 function candidates(km, { races = [], workouts = [], selfRaceId = null, selfWorkoutId = null }) {
   const list = []
@@ -80,7 +95,7 @@ function candidates(km, { races = [], workouts = [], selfRaceId = null, selfWork
     if (res.isOfficial && res.netTime > 0 && res.officialDistanceKm > 0 && sameKm(res.officialDistanceKm, km)) {
       list.push({ sec: res.netTime, kind: 'oficial', name: r.name, date: r.date })
     }
-    for (const e of effortsOf(res.watch)) if (sameKm(e.km, km)) list.push({ sec: e.sec, kind: 'relogio', name: r.name, date: r.date })
+    for (const e of effortsOfResult(res)) if (sameKm(e.km, km)) list.push({ sec: e.sec, kind: 'relogio', name: r.name, date: r.date })
   }
   for (const w of workouts) {
     if (w.id === selfWorkoutId || w.sport !== 'corrida' || w.status === 'planejado') continue // só corrida: parciais de caminhada ou bike não valem
@@ -95,7 +110,14 @@ function candidates(km, { races = [], workouts = [], selfRaceId = null, selfWork
  * é mais rápido que todos os anteriores (prev = o recorde que ele superou, ou null se for o primeiro registro).
  */
 export function effortComparison(watch, ctx = {}) {
-  return effortsOf(watch).map((e) => {
+  return compareEfforts(effortsOf(watch), ctx)
+}
+/** O mesmo, a partir do resultado da prova (relógio + melhor trecho informado à mão). */
+export function resultEffortComparison(res, ctx = {}) {
+  return compareEfforts(effortsOfResult(res), ctx)
+}
+function compareEfforts(list, ctx) {
+  return list.map((e) => {
     const prev = candidates(e.km, ctx)[0] || null
     return { ...e, pr: !!prev && e.sec < prev.sec, prev, first: !prev }
   })

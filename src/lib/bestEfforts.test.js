@@ -121,3 +121,32 @@ describe('análise da prova com recorde dentro do percurso', () => {
     expect(a.items.some((i) => /dentro da prova/.test(i.title))).toBe(false)
   })
 })
+
+describe('melhor trecho informado à mão (sem arquivo do relógio)', async () => {
+  const { effortsOfResult, resultEffortComparison } = await import('./bestEfforts.js')
+  const { analyzeRace } = await import('./analysis.js')
+  const prova = (id, name, date, net, extra = {}) => ({ id, name, date, status: 'concluida', distanceKm: 5, result: { isOfficial: true, officialDistanceKm: 5, netTime: net, watch: null, ...extra } })
+  const antiga = prova('a', 'Eco XII', '2026-11-08', 2267)
+  const night = { ...prova('b', 'Night Run', '2026-12-12', 2392, { officialDistanceKm: 5.46, bestSplit: { km: 5, sec: 2231 } }), distanceKm: 5.46 }
+  it('vira um trecho “informado” e bate o recorde oficial', () => {
+    expect(effortsOfResult(night.result)).toEqual([{ km: 5, sec: 2231, from: null, manual: true }])
+    const [e] = resultEffortComparison(night.result, { races: [antiga, night], selfRaceId: 'b' })
+    expect(e).toMatchObject({ km: 5, sec: 2231, pr: true, manual: true })
+    expect(e.prev).toMatchObject({ sec: 2267, kind: 'oficial' })
+  })
+  it('entra na análise da prova e passa a contar como recorde para as próximas', () => {
+    const a = analyzeRace(night, [antiga, night], [], [])
+    expect(a.items.some((i) => /Recorde nos 5 km dentro da prova/.test(i.title))).toBe(true)
+    const nova = prova('c', 'Outra', '2026-12-20', 2250)
+    const [e] = resultEffortComparison({ ...nova.result, bestSplit: { km: 5, sec: 2245 } }, { races: [antiga, night, nova], selfRaceId: 'c' })
+    expect(e.prev).toMatchObject({ sec: 2231, name: 'Night Run' })
+    expect(e.pr).toBe(false)
+  })
+  it('o valor exato do arquivo do relógio prevalece; a estimativa pelas parciais não', () => {
+    const exato = { bestSplit: { km: 5, sec: 2300 }, watch: { best: [{ km: 5, sec: 2231, from: 0 }] } }
+    expect(effortsOfResult(exato)).toEqual([{ km: 5, sec: 2231, from: 0 }])
+    const parciais = { bestSplit: { km: 5, sec: 2220 }, watch: { splits: [454, 453, 438, 445, 441].map((sec, i) => ({ km: i + 1, sec })) } }
+    expect(effortsOfResult(parciais).find((e) => e.km === 5)).toMatchObject({ sec: 2220, manual: true })
+    expect(effortsOfResult({ bestSplit: { km: 4, sec: 100 } })).toEqual([])
+  })
+})

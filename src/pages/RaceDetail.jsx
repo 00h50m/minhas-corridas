@@ -13,7 +13,8 @@ import FinalStretch from '../components/FinalStretch.jsx'
 import { showStretch } from '../lib/finalStretch.js'
 import Attachments from '../components/Attachments.jsx'
 import WatchSummary from '../components/WatchSummary.jsx'
-import { effortComparison } from '../lib/bestEfforts.js'
+import { resultEffortComparison } from '../lib/bestEfforts.js'
+import EffortList from '../components/EffortList.jsx'
 import { RaceAnalysis, RacePlan } from '../components/Analysis.jsx'
 import { IconBell, IconCompare, IconFlag, IconShare } from '../components/Icons.jsx'
 import { comparableRaces } from '../lib/compare.js'
@@ -157,9 +158,10 @@ export default function RaceDetail() {
               {res.watch && (
                 <>
                   <div className="list-group-title" style={{ marginTop: 16 }}>Do relógio</div>
-                  <WatchSummary watch={res.watch} officialKm={res.officialDistanceKm} efforts={effortComparison(res.watch, { races, workouts, selfRaceId: r.id })} />
+                  <WatchSummary watch={res.watch} officialKm={res.officialDistanceKm} efforts={resultEffortComparison(res, { races, workouts, selfRaceId: r.id })} />
                 </>
               )}
+              {!res.watch && res.bestSplit && <EffortList efforts={resultEffortComparison(res, { races, workouts, selfRaceId: r.id })} />}
               {res.report && <p style={{ marginTop: 14, whiteSpace: 'pre-wrap' }}>{res.report}</p>}
               <div className="btn-row" style={{ marginTop: 14 }}>
                 <Link to={`/corridas/${r.id}/compartilhar`} className="btn btn-primary"><IconShare /> Compartilhar</Link>

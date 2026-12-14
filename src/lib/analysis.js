@@ -3,7 +3,7 @@
 import { byDateAsc, distanceKey } from './stats.js'
 import { formatDuration, formatKm, formatPace } from './format.js'
 import { formatDateBR, todayISO } from './dates.js'
-import { effortComparison, effortLabel } from './bestEfforts.js'
+import { resultEffortComparison, effortLabel } from './bestEfforts.js'
 
 const pct = (a, b) => (a - b) / b
 
@@ -108,8 +108,8 @@ export function analyzeRace(race, races, goals = [], workouts = []) {
   }
 
   // 5b) Recorde DENTRO da prova: o relógio mediu mais que a distância oficial e o melhor trecho (ex.: 5 km) é o mais rápido que você já registrou
-  if (res.watch) {
-    const prs = effortComparison(res.watch, { races, workouts, selfRaceId: race.id }).filter((e) => e.pr)
+  if (res.watch || res.bestSplit) {
+    const prs = resultEffortComparison(res, { races, workouts, selfRaceId: race.id }).filter((e) => e.pr)
     const top = prs[prs.length - 1] // a maior distância em que bateu o recorde
     if (top) {
       const nome = effortLabel(top.km)

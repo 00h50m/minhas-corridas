@@ -6,6 +6,11 @@ import { distanceKey, history } from './stats.js'
 
 const sameKm = (a, b) => distanceKey(a) === distanceKey(b)
 
+/** Distância da prova para mostrar: “5 km” ou, quando o percurso deu mais, “5 km · 5,46 no relógio”. */
+export function courseText(x, fmt) {
+  return x.longCourse && x.measuredKm ? `${fmt(x.raceKm)} · ${fmt(Math.round(x.measuredKm * 100) / 100, { unit: false })} no relógio` : fmt(x.raceKm)
+}
+
 /** Rótulo curto da origem do tempo. */
 export const SOURCE_LABEL = { oficial: 'oficial', pessoal: 'registro pessoal', relogio: 'relógio', informado: 'informado', estimado: 'estimado' }
 
@@ -18,11 +23,19 @@ export function raceAt(race, km) {
   const res = race?.result
   if (!res) return null
   const raceKm = res.officialDistanceKm ?? race.distanceKm ?? null
-  if (raceKm && sameKm(raceKm, km) && res.netTime > 0) return { sec: res.netTime, source: res.isOfficial === false ? 'pessoal' : 'oficial', approx: false, raceKm }
-  if (raceKm && raceKm < km - 0.05) return null
   const e = effortsOfResult(res).find((x) => sameKm(x.km, km))
+  const fromEffort = () => ({ sec: e.sec, source: e.manual ? 'informado' : e.approx ? 'estimado' : 'relogio', approx: !!e.approx, raceKm, measuredKm })
+  // Distância que o relógio mediu: percurso maior que o anunciado (ex.: “5 km” que deu 5,46 km)
+  const measuredKm = res.watch?.distanceKm ?? res.watchDistanceKm ?? null
+  if (raceKm && sameKm(raceKm, km) && res.netTime > 0) {
+    // Percurso pelo menos 150 m maior que o oficial: o oficial inclui os metros a mais; vale o trecho de km dentro dele
+    const longCourse = measuredKm != null && measuredKm >= km + 0.15
+    if (longCourse && e && e.sec < res.netTime) return { ...fromEffort(), longCourse: true }
+    return { sec: res.netTime, source: res.isOfficial === false ? 'pessoal' : 'oficial', approx: false, raceKm }
+  }
+  if (raceKm && raceKm < km - 0.05) return null
   if (!e) return null
-  return { sec: e.sec, source: e.manual ? 'informado' : e.approx ? 'estimado' : 'relogio', approx: !!e.approx, raceKm }
+  return fromEffort()
 }
 
 /**
@@ -87,7 +100,7 @@ export function evolutionAt(selected, km) {
     const sec = at?.sec ?? null
     const diff = sec != null && prevSec != null ? sec - prevSec : null
     if (sec != null) prevSec = sec
-    return { race, sec, source: at?.source ?? null, approx: !!at?.approx, diff }
+    return { race, at, sec, source: at?.source ?? null, approx: !!at?.approx, diff }
   })
   const timed = out.filter((r) => r.sec != null)
   const first = timed[0] ?? null

@@ -116,7 +116,7 @@ export function goalProgress(g, races, today = todayISO(), workouts = []) {
       const t = split.sec
       const ok = t < target
       const how = split.source === 'relogio' ? 'pelo relógio' : split.source === 'informado' ? 'informado por você' : 'estimado pelas parciais'
-      const where = `dentro de ${split.race.name} (${formatKm(split.raceKm)}, ${formatDateBR(split.race.date)})`
+      const where = `dentro de ${split.race.name} (${formatKm(split.raceKm)}${split.longCourse ? `, ${formatKm(Math.round(split.measuredKm * 100) / 100, { unit: false })} no relógio` : ''}, ${formatDateBR(split.race.date)})`
       return {
         ...base,
         races: [split.race],

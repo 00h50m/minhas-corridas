@@ -9,7 +9,7 @@ import { periodCosts } from '../lib/costs.js'
 import BudgetCard from '../components/Budget.jsx'
 import { compareYears, monthly, paceSeriesWithTests } from '../lib/evolution.js'
 import { distanceLabel, history, recordsByDistance } from '../lib/stats.js'
-import { SOURCE_LABEL, standardBests } from '../lib/distanceBest.js'
+import { SOURCE_LABEL, courseText, standardBests } from '../lib/distanceBest.js'
 import { effortLabel } from '../lib/bestEfforts.js'
 
 export const memo = { tab: 'provas', period: null }
@@ -108,7 +108,7 @@ function BestTimes({ bests }) {
             <div className="bt-main">
               <b className="bt-time">{x.approx ? '≈ ' : ''}{formatDuration(x.sec)}</b>{b.km !== 1 && <span className="muted small"> {formatPace(x.sec / b.km)}</span>}
               <div className="small muted">
-                {inside ? <>dentro de <Link to={`/corridas/${x.race.id}`}>{x.race.name}</Link> ({formatKm(x.raceKm)}) · {SOURCE_LABEL[x.source]}</> : <><Link to={`/corridas/${x.race.id}`}>{x.race.name}</Link> · {SOURCE_LABEL[x.source]}</>} · {formatDateBR(x.date)}
+                {inside ? <>dentro de <Link to={`/corridas/${x.race.id}`}>{x.race.name}</Link> ({courseText(x, formatKm)}) · {SOURCE_LABEL[x.source]}</> : <><Link to={`/corridas/${x.race.id}`}>{x.race.name}</Link> · {SOURCE_LABEL[x.source]}</>} · {formatDateBR(x.date)}
               </div>
               {inside && b.official && <div className="small muted">Oficial: {formatDuration(b.official.sec)} ({b.official.race.name})</div>}
               {b.count >= 2 && <Link className="small" to={`/evolucao?ids=${ids}&km=${b.km}`} data-testid={`best-evol-${b.km}`}>Ver a evolução ({b.count} provas)</Link>}

@@ -159,7 +159,8 @@ export function drawEvolution(canvas, c) {
     ctx.fillText(wrap(ctx, r.race.name, maxW, 1)[0], PAD, mid - 4)
     ctx.fillStyle = DIM
     ctx.font = `700 ${small}px ${TEXT}`
-    const detail = `${formatDateBR(r.race.date)} · ${rk ? formatKm(rk) : ''}${res.netTime && rk && Math.abs(rk - c.km) > 0.05 ? ` · oficial ${formatDuration(res.netTime)}` : ''}${r.source === 'relogio' ? ' · relógio' : r.source === 'informado' ? ' · informado' : r.source === 'estimado' ? ' · estimado' : ''}`
+    const long = r.at?.longCourse
+    const detail = `${formatDateBR(r.race.date)} · ${rk ? formatKm(rk) : ''}${long ? ` (${formatKm(Math.round(r.at.measuredKm * 100) / 100, { unit: false })} no relógio)` : ''}${res.netTime && rk && (long || Math.abs(rk - c.km) > 0.05) ? ` · oficial ${formatDuration(res.netTime)}` : ''}${r.source === 'relogio' ? ' · relógio' : r.source === 'informado' ? ' · informado' : r.source === 'estimado' ? ' · estimado' : ''}`
     ctx.fillText(wrap(ctx, detail, maxW, 1)[0], PAD, mid + small + 6)
   })
 

@@ -1,4 +1,4 @@
-// Rodada 49: melhor tempo por distância (oficial ou trecho dentro de prova maior) nos Recordes, meta de tempo
+// Rodada 49 (a prova da noite está cadastrada como 5 km oficiais, 5,46 km no relógio): melhor tempo por distância (oficial ou trecho dentro de prova maior) nos Recordes, meta de tempo
 // contando o trecho, aviso de novo melhor ao salvar, evolução de várias provas e imagem para o feed. Data fixa: 14/12/2026.
 // Uso: npm run build && npx vite preview --port 4173 & node scripts/e2e-rodada49.mjs
 import puppeteer from 'puppeteer-core'
@@ -32,7 +32,7 @@ const races = [
   R({ id: 'ant', name: 'Corrida de Outono', date: '2026-10-04', distanceKm: 6, result: { isOfficial: true, officialDistanceKm: 6, netTime: 2900, watch: { source: 'gpx', fileName: 'a.gpx', distanceKm: 6.08, elapsedSec: 2920, splits: splits([470, 468, 466, 470, 472, 474]) } } }),
   R({ id: 'eco', name: 'Circuito Eco XII', date: '2026-11-08', distanceKm: 5, result: { isOfficial: true, officialDistanceKm: 5, netTime: 2267 } }),
   R({ id: 'blue', name: 'Blue Run 2026', date: '2026-11-22', distanceKm: 5, result: { isOfficial: true, officialDistanceKm: 5, netTime: 2397 } }),
-  R({ id: 'night', name: "Women's Night Run Campinas", date: '2026-12-12', distanceKm: 5.46, result: { isOfficial: true, officialDistanceKm: 5.46, netTime: 2392, watch: { source: 'fit', fileName: 'n.fit', distanceKm: 5.462, elapsedSec: 2404, splits: splits([454, 453, 438, 445, 441]), best: [{ km: 1, sec: 438, from: 2 }, { km: 3, sec: 1310, from: 2 }, { km: 5, sec: 2209, from: 0.3 }] } } })
+  R({ id: 'night', name: "Women's Night Run Campinas", date: '2026-12-12', distanceKm: 5, result: { isOfficial: true, officialDistanceKm: 5, watchDistanceKm: 5.46, netTime: 2392, watch: { source: 'fit', fileName: 'n.fit', distanceKm: 5.462, elapsedSec: 2404, splits: splits([454, 453, 438, 445, 441]), best: [{ km: 1, sec: 438, from: 2 }, { km: 3, sec: 1310, from: 2 }, { km: 5, sec: 2209, from: 0.3 }] } } })
 ]
 const goals = [{ id: 'g5', title: '5 km abaixo de 37:00', type: 'tempo', distanceKm: 5, targetValue: 2220, status: 'andamento', notes: '', unit: '', startDate: null, deadline: null }]
 await p.goto(BASE + '/', { waitUntil: 'networkidle0' })
@@ -42,7 +42,7 @@ await p.evaluate((r, g) => { localStorage.clear(); localStorage.setItem('minhas-
 await p.goto(BASE + '/historico', { waitUntil: 'networkidle0' })
 await p.evaluate(() => [...document.querySelectorAll('[role=tab]')].find((b) => b.innerText === 'Recordes').click())
 await p.waitForSelector('[data-testid=best-times]')
-await has('[data-testid=best-5]', ['5 km', '36:49', "dentro de Women's Night Run Campinas", '5,46 km', 'relógio', 'Oficial: 37:47 (Circuito Eco XII)', 'Ver a evolução (4 provas)'])
+await has('[data-testid=best-5]', ['5 km', '36:49', "dentro de Women's Night Run Campinas", '5 km · 5,46 no relógio', 'relógio', 'Oficial: 37:47 (Circuito Eco XII)', 'Ver a evolução (4 provas)'])
 await p.screenshot({ path: `${SHOTS}/r49-recordes.png`, fullPage: true })
 ok('Recordes: “Seu melhor tempo em cada distância” — 5 km 36:49 dentro da Women\'s Night Run (5,46 km, relógio), oficial 37:47 ao lado')
 

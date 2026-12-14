@@ -7,7 +7,7 @@ import { useProfile } from '../services/profile.js'
 import { TopBar, useUI } from '../components/ui.jsx'
 import { IconDownload, IconShare } from '../components/Icons.jsx'
 import { EFFORT_KMS, effortLabel } from '../lib/bestEfforts.js'
-import { SOURCE_LABEL, evolutionAt, raceAt } from '../lib/distanceBest.js'
+import { SOURCE_LABEL, courseText, evolutionAt, raceAt } from '../lib/distanceBest.js'
 import { drawEvolution, evolutionCard } from '../lib/drawEvolution.js'
 import { canvasToBlob, loadCardFonts } from '../lib/drawCard.js'
 import { formatDuration, formatKm, formatPace } from '../lib/format.js'
@@ -61,7 +61,7 @@ export default function CompareMany() {
                   <input type="checkbox" checked={ids.includes(r.id)} onChange={() => toggle(r.id)} data-testid={`cm-${r.id}`} />
                   <span>
                     <b>{r.name}</b>
-                    <span className="muted small"> · {formatDateBR(r.date)} · {formatKm(r.result.officialDistanceKm ?? r.distanceKm)} · {effortLabel(km)} {at.approx ? '≈ ' : ''}{formatDuration(at.sec)} ({SOURCE_LABEL[at.source]})</span>
+                    <span className="muted small"> · {formatDateBR(r.date)} · {at.longCourse ? courseText(at, formatKm) : formatKm(r.result.officialDistanceKm ?? r.distanceKm)} · {effortLabel(km)} {at.approx ? '≈ ' : ''}{formatDuration(at.sec)} ({SOURCE_LABEL[at.source]})</span>
                   </span>
                 </label>
               )
@@ -95,7 +95,7 @@ function EvolutionTable({ ev }) {
               const rk = res.officialDistanceKm ?? r.race.distanceKm
               return (
                 <tr key={r.race.id} className={r === ev.best ? 'cm-best' : ''}>
-                  <th scope="row"><Link to={`/corridas/${r.race.id}`}>{r.race.name}</Link><div className="muted small">{formatDateBR(r.race.date)} · {formatKm(rk)}</div></th>
+                  <th scope="row"><Link to={`/corridas/${r.race.id}`}>{r.race.name}</Link><div className="muted small">{formatDateBR(r.race.date)} · {r.at?.longCourse ? courseText(r.at, formatKm) : formatKm(rk)}</div></th>
                   <td>{res.netTime ? formatDuration(res.netTime) : '—'}</td>
                   <td><b>{r.sec != null ? `${r.approx ? '≈ ' : ''}${formatDuration(r.sec)}` : '—'}</b>{r.source && r.source !== 'oficial' && <div className="muted small">{SOURCE_LABEL[r.source]}</div>}</td>
                   <td>{r.sec != null ? formatPace(r.sec / ev.km).replace(' /km', '') : '—'}</td>

@@ -94,7 +94,7 @@ export default function ResultForm() {
     if (f.bestTime) {
       const sec = parseDuration(f.bestTime)
       if (sec == null) errs.bestTime = 'Tempo inválido. Digite só números: 3711 = 37:11.'
-      else if (off && !(Number(f.bestKm) < off)) errs.bestTime = 'Use uma distância menor que a da prova.'
+      else if (off && !(Number(f.bestKm) < off - 0.05) && !((watch?.distanceKm ?? parseKm(f.watchDistanceKm)) >= Number(f.bestKm) + 0.15)) errs.bestTime = 'Use uma distância menor que a da prova (ou informe a distância que o relógio marcou).'
       else if (net && sec >= net) errs.bestTime = 'O trecho precisa ser mais rápido que o tempo da prova inteira.'
       else res.bestSplit = { km: Number(f.bestKm), sec }
     }
@@ -228,7 +228,8 @@ export default function ResultForm() {
             </Field>
           </div>
           {(() => {
-            const kms = EFFORT_KMS.filter((k) => !off || k < off - 0.05)
+            const measured = watch?.distanceKm ?? parseKm(f.watchDistanceKm)
+            const kms = EFFORT_KMS.filter((k) => !off || k < off - 0.05 || (Math.abs(k - off) <= 0.05 && measured >= k + 0.15))
             if (!kms.length || (watch && effortsOf(watch).some((e) => !e.approx))) return null
             return (
               <Field label="Melhor trecho dentro da prova" optional htmlFor="bestTime" error={errors.bestTime} hint="Ex.: o 5 km que o relógio marcou numa prova que deu 5,4 km. Com o arquivo do relógio, o app calcula sozinho.">

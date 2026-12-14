@@ -15,7 +15,15 @@ const races = [eco, blue, night, antiga]
 describe('tempo na distância', () => {
   it('prova da mesma distância usa o oficial; prova maior usa o trecho (relógio, estimado ou informado)', () => {
     expect(raceAt(eco, 5)).toMatchObject({ sec: 2267, source: 'oficial' })
-    expect(raceAt(blue, 5)).toMatchObject({ sec: 2397, source: 'oficial' }) // 5 km oficial: o oficial vale, não o GPS
+    // “5 km” que deu 5,27 no relógio: o oficial inclui os metros a mais; vale o trecho de 5 km
+    expect(raceAt(blue, 5)).toMatchObject({ sec: 2296, source: 'relogio', longCourse: true, measuredKm: 5.267 })
+    // percurso certo (menos de 150 m a mais): vale o oficial
+    const certo = R({ id: 'c', name: 'C', date: '2026-12-01', distanceKm: 5, result: { isOfficial: true, officialDistanceKm: 5, netTime: 2300, watch: { source: 'fit', distanceKm: 5.08, elapsedSec: 2300, splits: [], best: [{ km: 5, sec: 2270, from: 0 }] } } })
+    expect(raceAt(certo, 5)).toMatchObject({ sec: 2300, source: 'oficial' })
+    // a Women's cadastrada como 5 km oficiais, 5,46 no relógio, só com as parciais (importada antes): ≈ 37:11
+    const women = R({ id: 'w', name: "Women's", date: '2026-12-12', distanceKm: 5, result: { isOfficial: true, officialDistanceKm: 5, netTime: 2392, watchDistanceKm: 5.46, watch: { source: 'gpx', distanceKm: 5.462, elapsedSec: 2404, splits: splits([454, 453, 438, 445, 441]) } } })
+    expect(raceAt(women, 5)).toMatchObject({ sec: 2231, source: 'estimado', longCourse: true })
+    expect(raceAt({ ...women, result: { ...women.result, bestSplit: { km: 5, sec: 2209 } } }, 5)).toMatchObject({ sec: 2209, source: 'informado' })
     expect(raceAt(night, 5)).toMatchObject({ sec: 2209, source: 'relogio', raceKm: 5.46 })
     expect(raceAt(antiga, 5)).toMatchObject({ sec: 2346, source: 'estimado', approx: true })
     const manual = R({ id: 'm', name: 'M', date: '2026-12-20', distanceKm: 7, result: { isOfficial: true, officialDistanceKm: 7, netTime: 3300, bestSplit: { km: 5, sec: 2250 } } })
@@ -24,7 +32,7 @@ describe('tempo na distância', () => {
   })
   it('linha do tempo marca cada novo melhor', () => {
     const tl = timelineAt(races, 5)
-    expect(tl.map((x) => [x.race.id, x.sec, x.pr])).toEqual([['ant', 2346, true], ['eco', 2267, true], ['blue', 2397, false], ['night', 2209, true]])
+    expect(tl.map((x) => [x.race.id, x.sec, x.pr])).toEqual([['ant', 2346, true], ['eco', 2267, true], ['blue', 2296, false], ['night', 2209, true]])
     expect(tl.at(-1).gain).toBe(58)
   })
   it('recordes: melhor 5 km de qualquer origem, com o oficial ao lado', () => {
@@ -43,7 +51,7 @@ describe('tempo na distância', () => {
   })
   it('evolução das provas escolhidas: em ordem de data, diferença para a anterior e da primeira para a última', () => {
     const ev = evolutionAt([night, eco, blue], 5)
-    expect(ev.rows.map((r) => [r.race.id, r.sec, r.diff])).toEqual([['eco', 2267, null], ['blue', 2397, 130], ['night', 2209, -188]])
+    expect(ev.rows.map((r) => [r.race.id, r.sec, r.diff])).toEqual([['eco', 2267, null], ['blue', 2296, 29], ['night', 2209, -87]])
     expect(ev.gain).toBe(58)
     expect(ev.best.race.id).toBe('night')
     expect(evolutionAt([eco, antiga], 5).approx).toBe(true)

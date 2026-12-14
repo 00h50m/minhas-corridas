@@ -9,6 +9,8 @@ import { periodCosts } from '../lib/costs.js'
 import BudgetCard from '../components/Budget.jsx'
 import { compareYears, monthly, paceSeriesWithTests } from '../lib/evolution.js'
 import { distanceLabel, history, recordsByDistance } from '../lib/stats.js'
+import { SOURCE_LABEL, standardBests } from '../lib/distanceBest.js'
+import { effortLabel } from '../lib/bestEfforts.js'
 
 export const memo = { tab: 'provas', period: null }
 
@@ -18,6 +20,7 @@ export default function History() {
   const setTab = (t) => { memo.tab = t; setTabState(t) }
   const list = history(races)
   const records = recordsByDistance(races)
+  const bests = useMemo(() => standardBests(races), [races])
   const withTarget = list.filter((r) => r.targetTime)
 
   const noResults = (
@@ -48,7 +51,10 @@ export default function History() {
         ) : tab === 'provas' ? (
           <div style={{ marginTop: 12 }}>
             {list.length >= 2 && (
-              <Link to="/comparar" className="btn btn-block" style={{ marginBottom: 12 }}><IconCompare /> Comparar duas provas km a km</Link>
+              <div className="btn-row" style={{ marginBottom: 12 }}>
+                <Link to="/comparar" className="btn"><IconCompare /> Comparar km a km</Link>
+                <Link to="/evolucao" className="btn" data-testid="evolucao-link"><IconCompare /> Várias provas (evolução)</Link>
+              </div>
             )}
             {list.map((r) => {
               const res = r.result
@@ -76,12 +82,42 @@ export default function History() {
           </div>
         ) : (
           <div style={{ marginTop: 12 }}>
+            {bests.length > 0 && <BestTimes bests={bests} />}
+            <div className="list-group-title" style={{ marginTop: bests.length ? 16 : 0 }}>Por distância oficial</div>
             <p className="note" style={{ marginTop: 0 }}>Recordes por distância oficial, usando tempo líquido. Distâncias diferentes não são comparadas entre si.</p>
             {records.map((g) => <RecordCard key={g.key} g={g} />)}
           </div>
         )}
       </div>
     </>
+  )
+}
+
+/** Melhor tempo em 5, 10… km de qualquer origem: prova oficial ou trecho dentro de prova maior. */
+function BestTimes({ bests }) {
+  return (
+    <div className="card best-times" data-testid="best-times">
+      <div className="list-group-title" style={{ marginTop: 0 }}>Seu melhor tempo em cada distância</div>
+      {bests.map((b) => {
+        const x = b.best
+        const inside = x.source !== 'oficial' && x.source !== 'pessoal'
+        const ids = b.timeline.slice(-6).map((t) => t.race.id).join(',')
+        return (
+          <div key={b.km} className="bt-row" data-testid={`best-${b.km}`}>
+            <div className="bt-km">{effortLabel(b.km)}</div>
+            <div className="bt-main">
+              <b className="bt-time">{x.approx ? '≈ ' : ''}{formatDuration(x.sec)}</b>{b.km !== 1 && <span className="muted small"> {formatPace(x.sec / b.km)}</span>}
+              <div className="small muted">
+                {inside ? <>dentro de <Link to={`/corridas/${x.race.id}`}>{x.race.name}</Link> ({formatKm(x.raceKm)}) · {SOURCE_LABEL[x.source]}</> : <><Link to={`/corridas/${x.race.id}`}>{x.race.name}</Link> · {SOURCE_LABEL[x.source]}</>} · {formatDateBR(x.date)}
+              </div>
+              {inside && b.official && <div className="small muted">Oficial: {formatDuration(b.official.sec)} ({b.official.race.name})</div>}
+              {b.count >= 2 && <Link className="small" to={`/evolucao?ids=${ids}&km=${b.km}`} data-testid={`best-evol-${b.km}`}>Ver a evolução ({b.count} provas)</Link>}
+            </div>
+          </div>
+        )
+      })}
+      <p className="note" style={{ marginBottom: 0 }}>Conta o tempo oficial das provas dessa distância e o trecho mais rápido dentro de provas maiores (relógio, informado ou estimado ≈). O recorde oficial continua abaixo.</p>
+    </div>
   )
 }
 

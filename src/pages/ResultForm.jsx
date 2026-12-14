@@ -7,6 +7,7 @@ import TimeInput from '../components/TimeInput.jsx'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { getRace, saveRace, useStore } from '../services/store.js'
 import { EFFORT_KMS, effortComparison, effortLabel, effortsOf } from '../lib/bestEfforts.js'
+import { newBests } from '../lib/distanceBest.js'
 import { dropRaceHint, garminActivityFor, useGarmin } from '../services/garmin.js'
 import { getProfile } from '../services/profile.js'
 import { ageCategory } from '../lib/profile.js'
@@ -134,7 +135,10 @@ export default function ResultForm() {
         }
       }
     }
-    notify(failed ? `Resultado salvo, mas ${failed} ${failed === 1 ? 'foto não pôde' : 'fotos não puderam'} ser guardada(s).` : race.result ? 'Resultado atualizado' : 'Resultado registrado. Parabéns!')
+    // Novo melhor tempo numa distância padrão (oficial ou trecho dentro desta prova): avisa o maior
+    const nb = newBests({ ...race, status: 'concluida', result: res }, races).at(-1)
+    const best = nb ? ` Novo melhor ${effortLabel(nb.km)}: ${nb.approx ? '≈ ' : ''}${formatDuration(nb.sec)}, ${formatDuration(nb.prev.sec - nb.sec)} abaixo do anterior.` : ''
+    notify(failed ? `Resultado salvo, mas ${failed} ${failed === 1 ? 'foto não pôde' : 'fotos não puderam'} ser guardada(s).` : `${race.result ? 'Resultado atualizado.' : 'Resultado registrado. Parabéns!'}${best}`)
     nav(`/corridas/${race.id}`, { replace: true })
   }
 

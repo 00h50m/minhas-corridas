@@ -84,7 +84,7 @@ export default function GoalDetail() {
           {p.warn && g.status === 'andamento' && <div className="alert alert-warn small" style={{ marginTop: 10 }}><div><b>Perto do limite:</b> já passou de {p.budget.alertPct}% do orçamento.</div></div>}
           {p.over && g.status === 'andamento' && <div className="alert alert-error small" style={{ marginTop: 10 }}><div><b>Orçamento estourado.</b></div></div>}
           <p className="small" style={{ margin: '10px 0 0' }}>{p.detail}</p>
-          {g.type === 'tempo' && <p className="note">Percentual = proximidade da marca (alvo ÷ melhor tempo: prova oficial ou teste do plano de treino). Chega a 100% quando o tempo fica abaixo do alvo.</p>}
+          {g.type === 'tempo' && <p className="note">Percentual = proximidade da marca (alvo ÷ melhor tempo: prova oficial, trecho dentro de prova maior{g.countSplits === false ? ' (desligado neste objetivo)' : ''} ou teste do plano de treino). Chega a 100% quando o tempo fica abaixo do alvo.</p>}
         </div>
 
         {p.note && <div className="alert alert-info small" style={{ marginTop: 12 }}><IconInfo /><div>{p.note}</div></div>}

@@ -24,7 +24,8 @@ function toForm(g) {
     status: g.status,
     notes: g.notes,
     budgetScope: g.budgetScope === 'total' ? 'total' : 'inscricoes',
-    alertPct: g.alertPct ?? 80
+    alertPct: g.alertPct ?? 80,
+    countSplits: g.countSplits !== false
   }
 }
 
@@ -36,6 +37,7 @@ function fromForm(f, base) {
     if (f.distanceKm && g.distanceKm == null) errors.distanceKm = 'Use km, ex.: 5, 10 ou 21,1.'
   }
   if (f.type === 'tempo') {
+    g.countSplits = f.countSplits !== false
     g.targetValue = parseDuration(f.target)
     if (f.target && g.targetValue == null) errors.targetValue = 'Tempo inválido. Digite só números: 3000 = 30:00 · 15959 = 1:59:59.'
   } else if (f.type === 'orcamento') {
@@ -180,6 +182,12 @@ export default function GoalForm() {
             <Field label="Abaixo de" htmlFor="g-target" error={errors.targetValue} hint="Tempo líquido. Digite só números: 3500 = 35:00 · 15500 = 1:55:00.">
               <TimeInput id="g-target" value={f.target} onChange={set('target')} invalid={!!errors.targetValue} />
             </Field>
+          )}
+          {t === 'tempo' && (
+            <label className="check" style={{ marginTop: -4 }}>
+              <input type="checkbox" id="g-splits" checked={f.countSplits !== false} onChange={(e) => setF((p) => ({ ...p, countSplits: e.target.checked }))} />
+              <span>Contar o trecho dentro de provas maiores <span className="muted small">(ex.: os 5 km do relógio numa prova de 5,4 km)</span></span>
+            </label>
           )}
           {t === 'quantidade' && (
             <Field label="Quantidade de provas" htmlFor="g-target" error={errors.targetValue}>

@@ -65,6 +65,7 @@ export default function Compare() {
           <RacePicker id="cmp-b" label="Prova 2" value={bId} options={optsB.filter((r) => r.id !== aId)} onChange={(v) => set('b', v)} />
           {ra && rb && <button className="link-btn" onClick={() => nav(`/comparar?a=${bId}&b=${aId}`, { replace: true })}>Trocar a ordem</button>}
         </div>
+        <Link to="/evolucao" className="card decide-link" data-testid="cmp-many-link" style={{ marginTop: 12 }}><span style={{ flex: 1, minWidth: 0 }}><b>Comparar 3 ou mais provas</b><br /><span className="muted small">Evolução nos 5 km (com o tempo do relógio dentro de provas maiores) e imagem para o Instagram.</span></span><span aria-hidden="true">›</span></Link>
         {c ? <Result c={c} /> : <p className="note">Escolha duas provas concluídas. As de mesma distância e com parciais do relógio aparecem primeiro.</p>}
       </div>
     </>

@@ -5,6 +5,7 @@ import { round2 } from './costs.js'
 import { budgetStatus, scopeOf } from './budget.js'
 import { formatDuration, formatKm, formatMoney } from './format.js'
 import { daysBetween, formatDateBR, todayISO } from './dates.js'
+import { timelineAt } from './distanceBest.js'
 
 const round3 = (n) => Math.round(n * 1000) / 1000
 
@@ -108,8 +109,26 @@ export function goalProgress(g, races, today = todayISO(), workouts = []) {
     if (bp && (!bo || bp.result.netTime < bo.result.netTime)) {
       note = `Registro pessoal (sem resultado oficial): ${formatDuration(bp.result.netTime)} em ${bp.name}. Não conta para a meta.`
     }
-    // Teste do plano de treino (ligado a este objetivo) também conta, identificado como tal.
+    // Trecho dentro de prova maior (ex.: o 5 km de uma prova de 5,46 km): conta, salvo se desligado no objetivo.
     const test = workoutTests(g, workouts)[0] ?? null
+    const split = g.countSplits === false ? null : timelineAt(doneInWindow(g, races), g.distanceKm).filter((x) => ['relogio', 'informado', 'estimado'].includes(x.source)).reduce((b, x) => (!b || x.sec < b.sec ? x : b), null)
+    if (split && (!bo || split.sec < bo.result.netTime) && (!test || split.sec < test.sec)) {
+      const t = split.sec
+      const ok = t < target
+      const how = split.source === 'relogio' ? 'pelo relógio' : split.source === 'informado' ? 'informado por você' : 'estimado pelas parciais'
+      const where = `dentro de ${split.race.name} (${formatKm(split.raceKm)}, ${formatDateBR(split.race.date)})`
+      return {
+        ...base,
+        races: [split.race],
+        split,
+        note: bo ? `Melhor resultado oficial: ${formatDuration(bo.result.netTime)} em ${bo.name}.` : note,
+        pct: ok ? 1 : Math.max(0, Math.min(0.99, target / t)),
+        achieved: ok,
+        label: `Melhor: ${split.approx ? '≈ ' : ''}${formatDuration(t)} (${how})`,
+        detail: ok ? `Meta batida por ${formatDuration(target - t)} ${where}.` : `Faltam ${formatDuration(t - target)} para ficar abaixo de ${formatDuration(target)}. Melhor ${formatKm(g.distanceKm)} ${where}.`
+      }
+    }
+    // Teste do plano de treino (ligado a este objetivo) também conta, identificado como tal.
     if (test && (!bo || test.sec < bo.result.netTime)) {
       const t = test.sec
       const ok = t < target

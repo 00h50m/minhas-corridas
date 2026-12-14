@@ -40,7 +40,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       // melhores trechos fora do arquivo principal (limite de tamanho do e2e-rodada5)
-      output: { manualChunks: (id) => (id.endsWith('/src/lib/bestEfforts.js') ? 'melhores-trechos' : undefined) }
+      output: { manualChunks: (id) => (/\/src\/lib\/(bestEfforts|distanceBest)\.js$/.test(id) ? 'melhores-trechos' : undefined) }
     }
   },
   test: { environment: 'node' }

@@ -21,6 +21,7 @@ const GoalDetail = lazy(() => import('./pages/GoalDetail.jsx'))
 const Account = lazy(() => import('./pages/Account.jsx'))
 const ShareResult = lazy(() => import('./pages/ShareResult.jsx'))
 const Compare = lazy(() => import('./pages/Compare.jsx'))
+const CompareMany = lazy(() => import('./pages/CompareMany.jsx'))
 const Reminders = lazy(() => import('./pages/Reminders.jsx'))
 const RaceDay = lazy(() => import('./pages/RaceDay.jsx'))
 const Decide = lazy(() => import('./pages/Decide.jsx'))
@@ -153,6 +154,7 @@ export default function App() {
                 <Route path="/corridas/:id/logistica" element={<Logistics />} />
                 <Route path="/historico" element={<History />} />
                 <Route path="/comparar" element={<Compare />} />
+                <Route path="/evolucao" element={<CompareMany />} />
                 <Route path="/decidir" element={<Decide />} />
                 <Route path="/retrospectiva/:ano" element={<YearReview />} />
                 <Route path="/proxima" element={<NextRace />} />

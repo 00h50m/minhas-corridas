@@ -277,6 +277,7 @@ export function normalizeGoal(raw) {
   if (typeof g.unit !== 'string') g.unit = ''
   if (g.budgetScope !== 'total') g.budgetScope = 'inscricoes'
   if (!(Number.isInteger(g.alertPct) && g.alertPct >= 50 && g.alertPct <= 100)) g.alertPct = 80
+  if (g.countSplits !== false) delete g.countSplits // padrão: conta o trecho dentro de provas maiores
   return g
 }
 

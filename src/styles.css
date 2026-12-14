@@ -1712,3 +1712,17 @@ details.link-import { margin-top: 0; }
 @media (max-width: 360px) { .worth-parts li { grid-template-columns: 1fr; } .wp-t { grid-column: 1; } }
 .worth-score.prov { opacity: .75; border: 1px dashed var(--line); }
 .budget-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-ink); } .budget-ic svg { width: 22px; height: 22px; }
+
+/* Melhor tempo por distância (Recordes) */
+.best-times .bt-row { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.best-times .bt-row:last-of-type { border-bottom: 0; }
+.best-times .bt-km { flex: 0 0 76px; font-weight: 800; color: var(--ink-2); }
+.best-times .bt-main { flex: 1; min-width: 0; }
+.best-times .bt-time { font-size: 22px; }
+
+/* Evolução em várias provas */
+.cm-pick { display: grid; gap: 6px; }
+.cm-opt { align-items: flex-start; }
+.cm-scroll { overflow-x: auto; }
+.cm-table th[scope=row] { text-align: left; min-width: 120px; }
+.cm-table tr.cm-best td b { color: var(--ok); }

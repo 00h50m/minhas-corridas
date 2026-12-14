@@ -5,7 +5,8 @@ import { toISODate } from '../lib/dates.js'
 import WatchSummary from '../components/WatchSummary.jsx'
 import TimeInput from '../components/TimeInput.jsx'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { getRace, saveRace } from '../services/store.js'
+import { getRace, saveRace, useStore } from '../services/store.js'
+import { effortComparison } from '../lib/bestEfforts.js'
 import { dropRaceHint, garminActivityFor, useGarmin } from '../services/garmin.js'
 import { getProfile } from '../services/profile.js'
 import { ageCategory } from '../lib/profile.js'
@@ -25,6 +26,7 @@ export default function ResultForm() {
   const nav = useNavigate()
   const { notify } = useUI()
   const race = getRace(id)
+  const { races, workouts } = useStore()
   const suggestedCat = ageCategory(getProfile().data, race?.date)
   const base = race?.result ?? { ...emptyResult(), officialDistanceKm: race?.distanceKm ?? null }
   const [f, setF] = useState(() => ({
@@ -268,7 +270,7 @@ export default function ResultForm() {
         <details className="section" open={!!watch || !!watchMsg || garminHint}>
           <summary>Arquivo do relógio<span className="sum">{watch ? `${watch.source.toUpperCase()} · ${formatKm(watch.distanceKm)}` : 'FIT, TCX ou GPX'}</span></summary>
           <div className="body" style={{ paddingBottom: 16 }}>
-            {watch ? <WatchSummary watch={watch} officialKm={off} /> : <p className="hint" style={{ marginTop: 0 }}>No Garmin Connect: abra a atividade → ⚙ → “Exportar original” (.ZIP com o .FIT) ou “Exportar para TCX”. Também aceita .FIT e .GPX. O app guarda só o resumo: distância, tempo, frequência cardíaca, subida e parciais por km.</p>}
+            {watch ? <WatchSummary watch={watch} officialKm={off} efforts={effortComparison(watch, { races, workouts, selfRaceId: race?.id })} /> : <p className="hint" style={{ marginTop: 0 }}>No Garmin Connect: abra a atividade → ⚙ → “Exportar original” (.ZIP com o .FIT) ou “Exportar para TCX”. Também aceita .FIT e .GPX. O app guarda só o resumo: distância, tempo, frequência cardíaca, subida e parciais por km.</p>}
             {watchMsg && <div className={`alert small ${watchMsg.ok ? 'alert-ok' : 'alert-error'}`} role={watchMsg.ok ? 'status' : 'alert'} style={{ margin: '10px 0' }}><div>{watchMsg.text}</div></div>}
             <div className="btn-row" style={{ marginTop: 10, gridTemplateColumns: watch ? '1fr 1fr' : '1fr' }}>
               <button type="button" className="btn" onClick={() => watchRef.current?.click()}>{watch ? 'Trocar arquivo' : 'Escolher arquivo'}</button>

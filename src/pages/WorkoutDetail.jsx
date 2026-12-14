@@ -86,7 +86,7 @@ function Detail({ w }) {
     <>
       <button type="button" className="btn btn-block" style={{ marginTop: 10 }} onClick={() => fileRef.current?.click()} data-testid="wk-import"><IconUpload /> {w.result ? 'Trocar arquivo da atividade' : 'Importar atividade do relógio'}</button>
       <input ref={fileRef} type="file" accept=".gpx,.tcx,.fit,.zip,application/gpx+xml,application/vnd.garmin.tcx+xml,application/xml,text/xml" hidden onChange={onFile} data-testid="wk-file" />
-      {!w.result && <p className="note">Com o Garmin conectado, a atividade entra sozinha. Ou, no Garmin Connect: atividade → ⚙ → Exportar original (.zip).</p>}
+      {!w.result && <p className="note">Com o Garmin conectado, a atividade entra sozinha. Ou, no Garmin Connect: atividade → ⚙ → Exportar arquivo (.zip).</p>}
       {msg && <div className={`alert small ${msg.ok ? '' : 'alert-error'}`} role={msg.ok ? 'status' : 'alert'} style={{ marginTop: 10 }}>{msg.text}</div>}
     </>
   )

@@ -46,7 +46,7 @@ export default function EffortList({ efforts, reimportTo = null }) {
         <div className="alert alert-warn small" data-testid="efforts-approx" style={{ marginTop: 8 }}>
           <div>
             <b>Valores estimados.</b> Esta prova foi importada antes do cálculo exato: o app só guardou as parciais de cada km, então soma km inteiros a partir do marco (≈). O Garmin acha o trecho mais rápido em qualquer ponto, por isso costuma dar alguns segundos a menos.
-            {' '}Para o valor exato, importe de novo o arquivo — de preferência o <b>.FIT</b> (Garmin Connect → atividade → ⚙ → “Exportar original”): ele traz a distância medida pelo relógio; o .GPX só tem o GPS e a distância é recalculada.
+            {' '}Para o valor exato, importe de novo o arquivo — de preferência o <b>.FIT</b> (Garmin Connect → atividade → ⚙ → “Exportar arquivo” (antes “Exportar original”)): ele traz a distância medida pelo relógio; o .GPX só tem o GPS e a distância é recalculada.
             {reimportTo && <> <Link to={reimportTo} data-testid="efforts-reimport">Importar o arquivo de novo</Link></>}
           </div>
         </div>

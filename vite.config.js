@@ -37,5 +37,11 @@ export default defineConfig({
       workbox: { navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/api\//, /^\/agenda\//], importScripts: ['push-sw.js'] }
     })
   ],
+  build: {
+    rollupOptions: {
+      // melhores trechos fora do arquivo principal (limite de tamanho do e2e-rodada5)
+      output: { manualChunks: (id) => (id.endsWith('/src/lib/bestEfforts.js') ? 'melhores-trechos' : undefined) }
+    }
+  },
   test: { environment: 'node' }
 })

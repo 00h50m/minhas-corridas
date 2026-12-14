@@ -1,7 +1,7 @@
 // Imagem de evolução numa distância (feed do Instagram, 1080×1350): título, melhor tempo e quanto melhorou,
 // gráfico e uma linha por prova (data, nome, distância e tempo oficiais, tempo na distância). Tudo numa imagem.
 import { BRAND, DISPLAY, TEXT, background, fit, getLogo, roundRect, wrap } from './drawCard.js'
-import { formatDuration, formatKm, formatPace } from './format.js'
+import { formatDuration, formatPace } from './format.js'
 import { formatDateBR } from './dates.js'
 import { effortLabel } from './bestEfforts.js'
 
@@ -152,15 +152,14 @@ export function drawEvolution(canvas, c) {
     ctx.textAlign = 'left'
     // nome e detalhes
     const res = r.race.result
-    const rk = res.officialDistanceKm ?? r.race.distanceKm
     const maxW = inner - tw - 30
     ctx.fillStyle = '#fff'
     ctx.font = `800 ${small + 4}px ${TEXT}`
     ctx.fillText(wrap(ctx, r.race.name, maxW, 1)[0], PAD, mid - 4)
     ctx.fillStyle = DIM
     ctx.font = `700 ${small}px ${TEXT}`
-    const long = r.at?.longCourse
-    const detail = `${formatDateBR(r.race.date)} · ${rk ? formatKm(rk) : ''}${long ? ` (${formatKm(Math.round(r.at.measuredKm * 100) / 100, { unit: false })} no relógio)` : ''}${res.netTime && rk && (long || Math.abs(rk - c.km) > 0.05) ? ` · oficial ${formatDuration(res.netTime)}` : ''}${r.source === 'relogio' ? ' · relógio' : r.source === 'informado' ? ' · informado' : r.source === 'estimado' ? ' · estimado' : ''}`
+    // Só a data; quando o tempo não é o oficial (trecho do relógio), o oficial ao lado
+    const detail = `${formatDateBR(r.race.date)}${res.netTime && r.sec !== res.netTime ? ` · oficial ${formatDuration(res.netTime)}` : ''}`
     ctx.fillText(wrap(ctx, detail, maxW, 1)[0], PAD, mid + small + 6)
   })
 
@@ -169,8 +168,8 @@ export function drawEvolution(canvas, c) {
   ctx.fillStyle = 'rgba(255,244,236,0.6)'
   ctx.textAlign = 'center'
   const note = c.rows.some((r) => r.source && r.source !== 'oficial' && r.source !== 'pessoal')
-    ? `Provas maiores: trecho mais rápido de ${effortLabel(c.km)}${c.approx ? ' · ≈ estimado' : ''} · PaceOn`
-    : 'Tempos líquidos · PaceOn'
+    ? `Prova maior que ${effortLabel(c.km)}: tempo do relógio${c.approx ? ' · ≈ estimado' : ''}`
+    : 'Tempos líquidos oficiais'
   ctx.fillText(wrap(ctx, note, inner, 1)[0], W / 2, FEED.h - 56)
   ctx.textAlign = 'left'
   return canvas

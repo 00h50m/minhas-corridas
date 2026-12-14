@@ -17,6 +17,13 @@ const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome
 const p = await browser.newPage()
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
 await p.emulateTimezone('America/Sao_Paulo')
+// Data fixa (quarta, 25/11/2026): carga da semana e provas do ano dependem do dia.
+const NOW = '2026-11-25T12:00:00-03:00'
+await p.evaluateOnNewDocument((fixed) => {
+  const Real = Date
+  class FakeDate extends Real { constructor(...a) { super(...(a.length ? a : [fixed])) } static now() { return fixed } }
+  window.Date = FakeDate
+}, Date.parse(NOW))
 const errors = []
 p.on('pageerror', (e) => errors.push(e.message))
 p.on('console', (m) => m.type() === 'error' && !m.text().includes('Failed to load resource') && errors.push(m.text()))

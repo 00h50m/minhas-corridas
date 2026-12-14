@@ -1,8 +1,10 @@
 // Rodada 8: Início reorganizado (destaque, atalhos, semana, última prova, seu ano, objetivos).
 // Uso: npm run build && npx vite preview --port 4173 & node scripts/e2e-rodada8.mjs
 import puppeteer from 'puppeteer-core'
-const iso = (off) => { const d = new Date(); d.setDate(d.getDate() + off); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-const y = new Date().getFullYear()
+// Data fixa (quarta, 25/11/2026): o Início muda perto da virada do ano.
+const NOW = '2026-11-25T12:00:00-03:00'
+const iso = (off) => { const d = new Date(NOW); d.setDate(d.getDate() + off); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const y = new Date(NOW).getFullYear()
 const res = (km, t, o = {}) => ({ officialDistanceKm: km, netTime: t, isOfficial: true, watch: null, ...o })
 const ck = (n, done) => Array.from({ length: n }, (_, i) => ({ id: 'c' + i, text: ['Inscrição confirmada', 'Kit retirado', 'Documento separado', 'Roupa e tênis preparados', 'Relógio carregado', 'Transporte organizado', 'Horário de saída definido'][i], done: i < done }))
 const races = [
@@ -23,6 +25,12 @@ const SHOTS = process.env.SHOTS || 'shots'
 const ok = (m) => console.log('✓ ' + m)
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] })
 const p = await b.newPage()
+await p.emulateTimezone('America/Sao_Paulo')
+await p.evaluateOnNewDocument((fixed) => {
+  const Real = Date
+  class FakeDate extends Real { constructor(...a) { super(...(a.length ? a : [fixed])) } static now() { return fixed } }
+  window.Date = FakeDate
+}, Date.parse(NOW))
 const errors = []
 p.on('pageerror', (e) => errors.push(e.message))
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 })

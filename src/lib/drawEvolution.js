@@ -1,7 +1,7 @@
 // Imagem de evolução numa distância (feed do Instagram, 1080×1350): título, melhor tempo e quanto melhorou,
 // gráfico e uma linha por prova (data, nome, distância e tempo oficiais, tempo na distância). Tudo numa imagem.
 import { BRAND, DISPLAY, TEXT, background, fit, getLogo, roundRect, wrap } from './drawCard.js'
-import { formatDuration, formatPace } from './format.js'
+import { formatDuration, formatKm, formatPace } from './format.js'
 import { formatDateBR } from './dates.js'
 import { effortLabel } from './bestEfforts.js'
 
@@ -158,8 +158,10 @@ export function drawEvolution(canvas, c) {
     ctx.fillText(wrap(ctx, r.race.name, maxW, 1)[0], PAD, mid - 4)
     ctx.fillStyle = DIM
     ctx.font = `700 ${small}px ${TEXT}`
-    // Só a data; quando o tempo não é o oficial (trecho do relógio), o oficial ao lado
-    const detail = `${formatDateBR(r.race.date)}${res.netTime && r.sec !== res.netTime ? ` · oficial ${formatDuration(res.netTime)}` : ''}`
+    // Data; quando a prova deu mais que a distância, a registrada (relógio, ou a oficial) e o tempo oficial
+    const off = res.officialDistanceKm ?? r.race.distanceKm
+    const reg = r.at?.longCourse ? r.at.measuredKm : off && off > c.km + 0.05 ? off : null
+    const detail = `${formatDateBR(r.race.date)}${reg ? ` · ${formatKm(Math.round(reg * 100) / 100)}` : ''}${res.netTime && r.sec !== res.netTime ? ` · oficial ${formatDuration(res.netTime)}` : ''}`
     ctx.fillText(wrap(ctx, detail, maxW, 1)[0], PAD, mid + small + 6)
   })
 

@@ -1,5 +1,6 @@
-// Rodada 50: Painel da atleta, fase 1 — aba nova, próxima prova (dias, distância, meta) e "no rumo"
-// (ritmo previsto pelas provas × meta; corridas feitas × planejadas nas últimas 4 semanas). Data fixa: 28/12/2026.
+// Rodada 50: Painel da atleta, fases 1 e 2 — aba nova, próxima prova (dias, distância, meta) e "no rumo"
+// (ritmo previsto pelas provas × meta; corridas feitas × planejadas nas últimas 4 semanas) e a semana
+// (planejado × feito, km de corrida, musculação do app e do relógio). Data fixa: 28/12/2026.
 // Uso: npm run build && npx vite preview --port 4173 & node scripts/e2e-rodada50.mjs
 import puppeteer from 'puppeteer-core'
 
@@ -73,6 +74,30 @@ await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
 await has('[data-testid=painel-volume]', ['0 de 1', 'Atenção', '1 sem marcar'])
 await has('[data-testid=painel-level]', ['Atenção'])
 ok('Planejou e não fez: “0 de 1” (é zero, não falta de registro) → Atenção')
+
+// 6. Semana: planejado × feito, km e musculação (registrada no app e vinda do relógio)
+const G = (id, date, status, o = {}) => ({ id, name: 'Academia', date, sport: 'academia', status, plannedMin: 50, items: [], ...o })
+await seed([done, next], [
+  W('s1', '2026-12-28', 'feito', 6.2), W('s2', '2026-12-30', 'planejado'), W('s3', '2026-12-22', 'feito', 8), W('s4', '2026-12-26', 'feito', 5),
+  G('g1', '2026-12-28', 'feito'), G('g2', '2026-12-29', 'planejado'), G('g3', '2026-12-28', 'feito', { name: 'Força (relógio)', result: { garminId: 77, elapsedSec: 2700 } })
+])
+await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
+await p.waitForSelector('[data-testid=painel-week]')
+await has('[data-testid=painel-week]', ['28/12 a 03/01', 'planejado × feito', 'semana passada: 13 km'])
+await has('[data-testid=painel-week-all]', ['3 de 5', 'treinos'])
+await has('[data-testid=painel-week-km]', ['6,2 km', 'de corrida'])
+await has('[data-testid=painel-week-gym]', ['2 de 3', 'musculação'])
+await has('body', ['Esta semana'])
+await p.evaluate(() => document.querySelector('[data-testid=painel-week]').scrollIntoView({ block: 'center' }))
+await p.screenshot({ path: `${SHOTS}/r50-semana.png`, fullPage: true })
+ok('Semana: 3 de 5 treinos, 6,2 km de corrida, musculação 2 de 3 (uma vinda do relógio), semana passada 13 km')
+
+// 7. Semana vazia: sem registro (não zero) e atalho para planejar
+await seed([done, next], [])
+await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
+await has('[data-testid=painel-week]', ['sem treino', 'sem corrida', 'sem musculação', 'Planejar a semana'])
+await lacks('[data-testid=painel-week]', ['0 km', '0 de 0'])
+ok('Semana vazia: “sem treino / sem corrida / sem musculação”, nada de 0 inventado')
 
 if (errors.length) throw new Error('Erros no console:\n' + errors.join('\n'))
 await browser.close()

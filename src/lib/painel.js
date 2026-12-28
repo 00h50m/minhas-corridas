@@ -5,6 +5,7 @@ import { distanceKey, nextConfirmed } from './stats.js'
 import { activeGoals } from './goals.js'
 import { predictTime } from './predict.js'
 import { isRun } from './workout.js'
+import { weekStart } from './trainingWeek.js'
 import { ON_TRACK, combineLevels, levelOf } from './estimates.js'
 
 /** Meta da prova: a da própria prova; sem ela, um objetivo de tempo ativo na mesma distância. */
@@ -65,4 +66,41 @@ export function nextRacePanel({ races = [], goals = [], workouts = [], today }) 
   const volume = v.planned ? { ...v, level: levelOf(v.ratio, ON_TRACK.volume) } : { ...v, missing: 'sem-treinos' }
 
   return { race, days: daysBetween(today, race.date), km, target, pace, volume, level: combineLevels([pace.level, volume.level]) }
+}
+
+const round1 = (n) => Math.round(n * 10) / 10
+
+/** Planejado × feito de um grupo de treinos da semana. "Feito" conta também o avulso (vindo do relógio). */
+function tally(list) {
+  const done = list.filter((w) => w.status === 'feito')
+  return { planned: list.length, done: done.length, skipped: list.filter((w) => w.status === 'pulado').length, list: done }
+}
+
+/**
+ * Bloco "Semana" (segunda a domingo). Musculação = treinos de academia, registrados no app ou vindos do relógio.
+ * { start, end, all, runs, gym, km, kmMissing, lastKm }
+ * km: null quando não houve corrida feita (sem registro); kmMissing = corridas feitas sem distância registrada.
+ */
+export function weekPanel(workouts, today, start = weekStart(today)) {
+  const end = addDaysISO(start, 6)
+  const inWeek = (a, b) => workouts.filter((w) => w.date && w.date >= a && w.date <= b)
+  const week = inWeek(start, end)
+  const runs = tally(week.filter(isRun))
+  const gym = tally(week.filter((w) => w.sport === 'academia'))
+  const kmOf = (list) => {
+    const withKm = list.filter((w) => w.result?.distanceKm > 0)
+    return withKm.length ? round1(withKm.reduce((s, w) => s + w.result.distanceKm, 0)) : null
+  }
+  const lastRuns = inWeek(addDaysISO(start, -7), addDaysISO(start, -1)).filter((w) => isRun(w) && w.status === 'feito')
+  return {
+    start,
+    end,
+    all: tally(week),
+    runs,
+    gym,
+    // com distância: a soma; feitas sem distância: sem número; planejou e nada feito ainda: 0 de verdade; nada: sem registro
+    km: kmOf(runs.list) ?? (runs.done ? null : runs.planned ? 0 : null),
+    kmMissing: runs.list.filter((w) => !(w.result?.distanceKm > 0)).length,
+    lastKm: kmOf(lastRuns)
+  }
 }

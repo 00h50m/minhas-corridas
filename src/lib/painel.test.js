@@ -1,6 +1,6 @@
 // Painel da atleta, fase 1: próxima prova e "no rumo" (ritmo pelas provas × meta; treinos feitos × planejados).
 import { describe, expect, it } from 'vitest'
-import { nextRacePanel, raceTarget, runVolume } from './painel.js'
+import { nextRacePanel, raceTarget, runVolume, weekPanel } from './painel.js'
 import { combineLevels, levelOf, ON_TRACK } from './estimates.js'
 import { normalizeRace } from './model.js'
 import { normalizeWorkout } from './workout.js'
@@ -82,5 +82,31 @@ describe('treinos feitos × planejados', () => {
   it('musculação não entra na conta de corridas', () => {
     const gym = { ...normalizeWorkout({ name: 'Academia', date: '2026-12-20', sport: 'academia', plannedMin: 50 }), id: 'gym', status: 'feito' }
     expect(runVolume([gym], TODAY).planned).toBe(0)
+  })
+})
+
+describe('semana no Painel', () => {
+  // semana de 28/12/2026 (segunda) a 03/01/2027
+  const G = (id, date, status, o = {}) => ({ ...normalizeWorkout({ name: 'Academia', date, sport: 'academia', plannedMin: 50 }), id, status, ...o })
+  it('planejado × feito, km de corrida e musculação (do app e do relógio)', () => {
+    const ws = [
+      W('2026-12-28', 'feito', 6.2), W('2026-12-30', 'planejado'), W('2026-12-31', 'pulado'),
+      G('g1', '2026-12-28', 'feito'), G('g2', '2026-12-29', 'feito', { result: { garminId: 1, elapsedSec: 3000 } }), G('g3', '2027-01-02', 'planejado'),
+      W('2026-12-22', 'feito', 8), W('2026-12-26', 'feito', 5)
+    ]
+    const w = weekPanel(ws, TODAY)
+    expect(w).toMatchObject({ start: '2026-12-28', end: '2027-01-03', km: 6.2, kmMissing: 0, lastKm: 13 })
+    expect(w.all).toMatchObject({ planned: 6, done: 3, skipped: 1 })
+    expect(w.runs).toMatchObject({ planned: 3, done: 1 })
+    expect(w.gym).toMatchObject({ planned: 3, done: 2 })
+  })
+  it('zero ≠ sem registro', () => {
+    // nada na semana: sem registro (null), não zero
+    expect(weekPanel([], TODAY)).toMatchObject({ km: null, lastKm: null, all: { planned: 0 }, gym: { planned: 0 } })
+    // corrida planejada e ainda não feita: 0 km de verdade
+    expect(weekPanel([W('2026-12-30', 'planejado')], TODAY).km).toBe(0)
+    // corrida feita sem distância (sem relógio): sem número, contada à parte
+    const semKm = { ...W('2026-12-28', 'feito'), result: { elapsedSec: 1800 } }
+    expect(weekPanel([semKm], TODAY)).toMatchObject({ km: null, kmMissing: 1 })
   })
 })

@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom'
 import { useStore } from '../services/store.js'
 import { EmptyState, TopBar } from '../components/ui.jsx'
-import { nextRacePanel } from '../lib/painel.js'
+import { nextRacePanel, weekPanel } from '../lib/painel.js'
 import { LEVEL_LABEL } from '../lib/estimates.js'
 import { countdownLabel, formatDateBR, todayISO } from '../lib/dates.js'
 import { formatDuration, formatKm, formatPace } from '../lib/format.js'
@@ -35,7 +35,7 @@ function VolumeRow({ v }) {
     body = (
       <>
         <b>{v.done} de {v.planned}</b> corridas feitas nas últimas {v.weeks} semanas
-        {v.kmCount > 0 && <> · {formatKm(v.km)}</>}
+        {v.kmCount > 0 && <> · <span style={{ whiteSpace: 'nowrap' }}>{formatKm(v.km)}</span></>}
         {(v.skipped > 0 || v.missed > 0) && <span className="muted"> ({[v.skipped && `${v.skipped} não ${v.skipped === 1 ? 'feita' : 'feitas'}`, v.missed && `${v.missed} sem marcar`].filter(Boolean).join(', ')})</span>}
       </>
     )
@@ -77,10 +77,44 @@ function NextRace({ data }) {
   )
 }
 
+const of = (t) => `${t.done} de ${t.planned}`
+
+function Tile({ v, l, testid }) {
+  return <div className="stat" data-testid={testid}><div className="v">{v}</div><div className="l">{l}</div></div>
+}
+
+/** Semana: planejado × feito, km de corrida e musculação (academia registrada no app ou vinda do relógio). */
+function WeekCard({ w, today }) {
+  const current = w.start <= today && today <= w.end
+  const kmTile = w.km != null ? formatKm(w.km) : '—'
+  const kmLabel = w.km != null ? 'de corrida' : w.kmMissing ? 'corrida sem distância' : 'sem corrida'
+  const notes = [
+    w.all.skipped > 0 && `${w.all.skipped} não ${w.all.skipped === 1 ? 'feito' : 'feitos'}`,
+    w.km != null && w.kmMissing > 0 && `${w.kmMissing} ${w.kmMissing === 1 ? 'corrida' : 'corridas'} sem distância`,
+    w.lastKm != null && `semana passada: ${formatKm(w.lastKm)}`
+  ].filter(Boolean)
+  return (
+    <>
+      <div className="section-title"><h2>{current ? 'Esta semana' : 'Semana'}</h2><Link to="/treinos">Ver treinos</Link></div>
+      <div className="card" data-testid="painel-week">
+        <div className="muted small" style={{ marginBottom: 8 }}>{formatDateBR(w.start).slice(0, 5)} a {formatDateBR(w.end).slice(0, 5)} · planejado × feito</div>
+        <div className="stats">
+          <Tile v={w.all.planned ? of(w.all) : '—'} l={w.all.planned ? 'treinos' : 'sem treino'} testid="painel-week-all" />
+          <Tile v={kmTile} l={kmLabel} testid="painel-week-km" />
+          <Tile v={w.gym.planned ? of(w.gym) : '—'} l={w.gym.planned ? 'musculação' : 'sem musculação'} testid="painel-week-gym" />
+        </div>
+        {notes.length > 0 && <div className="muted small" style={{ marginTop: 10 }}>{notes.join(' · ')}</div>}
+        {!w.all.planned && <Link to="/treinos/planejar" className="btn btn-dark btn-block" style={{ marginTop: 12 }}>Planejar a semana</Link>}
+      </div>
+    </>
+  )
+}
+
 export default function Painel() {
   const { races, goals, workouts } = useStore()
   const today = todayISO()
   const data = nextRacePanel({ races, goals, workouts, today })
+  const week = weekPanel(workouts, today)
   return (
     <>
       <TopBar title="Painel" sub="Como estou chegando na próxima prova" />
@@ -94,6 +128,7 @@ export default function Painel() {
             action={<Link to="/corridas" className="btn btn-primary">Ver corridas</Link>}
           />
         )}
+        <WeekCard w={week} today={today} />
       </div>
     </>
   )

@@ -5,6 +5,7 @@ import { distanceKey, nextConfirmed } from './stats.js'
 import { activeGoals } from './goals.js'
 import { predictTime } from './predict.js'
 import { isRun } from './workout.js'
+import { gymDurationSec } from './gymSession.js'
 import { weekStart } from './trainingWeek.js'
 import { ON_TRACK, combineLevels, levelOf } from './estimates.js'
 
@@ -103,4 +104,97 @@ export function weekPanel(workouts, today, start = weekStart(today)) {
     kmMissing: runs.list.filter((w) => !(w.result?.distanceKm > 0)).length,
     lastKm: kmOf(lastRuns)
   }
+}
+
+// ---------- Constância: mapa do ano, sequência de semanas e últimas atividades ----------
+
+/** Tempo registrado (s) de uma atividade feita: relógio, academia cronometrada ou tempo da prova. null sem registro. */
+const realSec = (w) => (w.result?.elapsedSec > 0 ? w.result.elapsedSec : gymDurationSec(w.gymLog))
+
+/**
+ * Dias com atividade feita: Map data → { sec, count, sports: Set, untimed }.
+ * Treinos feitos e provas concluídas; a prova não soma de novo se um treino do dia já está ligado a ela.
+ */
+export function activityDays(workouts = [], races = []) {
+  const map = new Map()
+  const at = (d) => map.get(d) ?? (map.set(d, { sec: 0, count: 0, sports: new Set(), untimed: 0 }), map.get(d))
+  const linked = new Set()
+  for (const w of workouts) {
+    if (w.status !== 'feito' || !w.date) continue
+    const d = at(w.date)
+    const sec = realSec(w)
+    d.count++
+    d.sports.add(w.sport ?? 'corrida')
+    if (sec > 0) d.sec += sec
+    else d.untimed++
+    if (w.raceId) linked.add(w.raceId)
+  }
+  for (const r of races) {
+    if (r.status !== 'concluida' || !r.date || linked.has(r.id)) continue
+    const d = at(r.date)
+    d.count++
+    d.sports.add('prova')
+    if (r.result?.netTime > 0) d.sec += r.result.netTime
+    else d.untimed++
+  }
+  return map
+}
+
+/** Intensidade da célula pelo tempo do dia: 1 (até 29 min ou sem tempo), 2 (30–59), 3 (60–89), 4 (90+). */
+export const dayLevel = (d) => (!d || !d.count ? 0 : d.sec >= 5400 ? 4 : d.sec >= 3600 ? 3 : d.sec >= 1800 ? 2 : 1)
+
+/**
+ * Mapa do ano: colunas de semanas (segunda a domingo) com { date, level, inYear, future }.
+ * { year, weeks, activeDays, activeWeeks, sec }
+ */
+export function yearMap(days, year, today) {
+  const first = `${year}-01-01`
+  const last = `${year}-12-31`
+  const weeks = []
+  for (let st = weekStart(first); st <= last; st = addDaysISO(st, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => {
+      const date = addDaysISO(st, i)
+      const d = days.get(date)
+      return { date, level: dayLevel(d), count: d?.count ?? 0, inYear: date >= first && date <= last, future: date > today }
+    }))
+  }
+  const inYear = [...days.entries()].filter(([d]) => d >= first && d <= last && d <= today)
+  return {
+    year,
+    weeks,
+    activeDays: inYear.length,
+    activeWeeks: new Set(inYear.map(([d]) => weekStart(d))).size,
+    sec: inYear.reduce((a, [, d]) => a + d.sec, 0)
+  }
+}
+
+/**
+ * Semanas seguidas com pelo menos uma atividade feita. A semana atual conta se já teve atividade;
+ * se ainda não teve, a sequência vem até a semana passada (a semana não acabou).
+ * { current, best, thisWeek }
+ */
+export function activeWeekStreak(days, today) {
+  const weeks = new Set([...days.keys()].filter((d) => d <= today).map(weekStart))
+  const cur = weekStart(today)
+  const thisWeek = weeks.has(cur)
+  let current = 0
+  for (let st = thisWeek ? cur : addDaysISO(cur, -7); weeks.has(st); st = addDaysISO(st, -7)) current++
+  let best = 0
+  for (const st of weeks) {
+    if (weeks.has(addDaysISO(st, -7))) continue // começo de uma sequência
+    let n = 0
+    for (let x = st; weeks.has(x); x = addDaysISO(x, 7)) n++
+    best = Math.max(best, n)
+  }
+  return { current, best, thisWeek }
+}
+
+/** Últimas atividades feitas (treinos e provas concluídas), mais recentes primeiro. */
+export function recentActivities(workouts = [], races = [], today, n = 5) {
+  const linked = new Set(workouts.filter((w) => w.status === 'feito' && w.raceId).map((w) => w.raceId))
+  const items = [
+    ...workouts.filter((w) => w.status === 'feito' && w.date && w.date <= today).map((w) => ({ kind: 'treino', id: w.id, date: w.date, name: w.name, sport: w.sport ?? 'corrida', km: w.result?.distanceKm > 0 ? w.result.distanceKm : null, sec: realSec(w), fromWatch: !!(w.result?.garminId || w.result?.fileName), link: `/treinos/${w.id}` })),
+    ...races.filter((r) => r.status === 'concluida' && r.date && r.date <= today && !linked.has(r.id)).map((r) => ({ kind: 'prova', id: r.id, date: r.date, name: r.name, sport: 'prova', km: r.result?.officialDistanceKm ?? r.distanceKm ?? null, sec: r.result?.netTime ?? null, fromWatch: !!r.result?.watch, link: `/corridas/${r.id}` }))
+  ]
+  return items.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, n)
 }

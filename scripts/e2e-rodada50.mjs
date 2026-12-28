@@ -1,6 +1,7 @@
-// Rodada 50: Painel da atleta, fases 1 a 3 — aba nova, próxima prova (dias, distância, meta) e "no rumo"
+// Rodada 50: Painel da atleta, fases 1 a 4 — aba nova, próxima prova (dias, distância, meta) e "no rumo"
 // (ritmo previsto pelas provas × meta; corridas feitas × planejadas nas últimas 4 semanas) e a semana
-// (planejado × feito, km de corrida, musculação do app e do relógio) e o calendário (semana em lista e mês). Data fixa: 28/12/2026.
+// (planejado × feito, km de corrida, musculação do app e do relógio) e o calendário (semana em lista e mês);
+// constância (mapa do ano, semanas seguidas) e últimas atividades. Data fixa: 28/12/2026.
 // Uso: npm run build && npx vite preview --port 4173 & node scripts/e2e-rodada50.mjs
 import puppeteer from 'puppeteer-core'
 
@@ -131,6 +132,39 @@ if (items !== 1) throw new Error('Mês deveria mostrar a musculação em 29/12')
 await p.evaluate(() => document.querySelector('[data-testid=painel-cal]').scrollIntoView({ block: 'start' }))
 await p.screenshot({ path: `${SHOTS}/r50-cal-mes.png` })
 ok('Calendário · mês: o mesmo calendário da aba Treinos, com a prova e a musculação')
+
+// 9. Constância: mapa do ano, semanas seguidas com treino e últimas atividades
+const corr = (id, date, km, sec, o = {}) => ({ ...W(id, date, 'feito', km), result: { distanceKm: km, elapsedSec: sec }, ...o })
+await seed([done, next], [
+  corr('k1', '2026-12-01', 6, 2100), corr('k2', '2026-12-09', 8, 2900), G('k3', '2026-12-17', 'feito'), corr('k4', '2026-12-25', 12, 4500, { result: { distanceKm: 12, elapsedSec: 4500, garminId: '5' } }),
+  corr('k5', '2026-10-06', 5, 1800), corr('k6', '2026-10-13', 5, 1800), corr('k7', '2026-10-20', 5, 1800), corr('k8', '2026-10-27', 5, 1800), corr('k9', '2026-11-03', 5, 1800), corr('k10', '2026-11-10', 5, 1800),
+  W('k11', '2026-12-30', 'planejado')
+])
+await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
+await p.waitForSelector('[data-testid=year-map]')
+await has('[data-testid=ym-streak]', ['4', 'semanas seguidas'])
+await has('[data-testid=ym-best]', ['6', 'maior sequência'])
+await has('[data-testid=ym-days]', ['11', 'dias com treino'])
+await has('[data-testid=year-map]', ['2026', '10 semanas com treino', 'a sequência conta até a semana passada', 'vazio = sem treino registrado'])
+const lv = await p.$$eval('.ym-cell[data-date]', (xs) => Object.fromEntries(xs.map((x) => [x.dataset.date, x.className])))
+if (!/l2/.test(lv['2026-12-01']) || !/l3/.test(lv['2026-12-25']) || !/l1/.test(lv['2026-12-17']) || !/l0/.test(lv['2026-12-02']) || !/fut/.test(lv['2026-12-30']) || !/ym-today/.test(lv['2026-12-28'])) throw new Error('Níveis do mapa errados: ' + JSON.stringify([lv['2026-12-01'], lv['2026-12-25'], lv['2026-12-17'], lv['2026-12-02'], lv['2026-12-30']]))
+await has('[data-testid=recent]', ['Rodagem', '25/12/2026', 'relógio', '12 km', '1:15:00', 'Academia', '17/12/2026', '10/11/2026'])
+const recentN = await p.$$eval('[data-testid=recent-item]', (x) => x.length)
+if (recentN !== 5) throw new Error('Últimas atividades deveria ter 5 itens: ' + recentN)
+await p.evaluate(() => document.querySelector('[data-testid=year-map]').scrollIntoView({ block: 'start' }))
+await p.screenshot({ path: `${SHOTS}/r50-constancia.png` })
+// nada antes de 2026: não deixa voltar para um ano vazio; próximo ano também bloqueado
+if (!(await p.$eval('[data-testid=year-map] [aria-label="Ano anterior"]', (e) => e.disabled))) throw new Error('Ano anterior deveria estar desligado')
+if (!(await p.$eval('[data-testid=year-map] [aria-label="Próximo ano"]', (e) => e.disabled))) throw new Error('Próximo ano deveria estar desligado')
+await has('[data-testid=year-map]', ['6 h 03'])
+ok('Constância: 4 semanas seguidas (esta ainda sem treino não quebra), maior 6, 11 dias; mapa por tempo do dia; últimas 5 atividades com origem')
+
+// 10. Sem nenhuma atividade: estado vazio, sem mapa de zeros
+await seed([next], [W('z1', '2026-12-30', 'planejado')])
+await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
+await has('[data-testid=year-map-empty]', ['Nenhum treino feito'])
+if (await p.$('[data-testid=recent]')) throw new Error('Sem atividades, não deveria listar últimas atividades')
+ok('Sem atividade feita: estado vazio no lugar do mapa')
 
 if (errors.length) throw new Error('Erros no console:\n' + errors.join('\n'))
 await browser.close()

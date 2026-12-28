@@ -6,7 +6,9 @@ import WeekAgenda from '../components/WeekAgenda.jsx'
 // Mês: o mesmo calendário da aba Treinos (com remanejar), carregado só quando aberto.
 const WorkoutMonth = lazy(() => import('../components/WorkoutMonth.jsx'))
 import { EmptyState, TopBar } from '../components/ui.jsx'
-import { nextRacePanel, weekPanel } from '../lib/painel.js'
+import { activityDays, nextRacePanel, recentActivities, weekPanel } from '../lib/painel.js'
+import YearMap from '../components/YearMap.jsx'
+import { IconFlag, IconWatch, SportIcon } from '../components/Icons.jsx'
 import { LEVEL_LABEL } from '../lib/estimates.js'
 import { countdownLabel, formatDateBR, todayISO } from '../lib/dates.js'
 import { formatDuration, formatKm, formatPace } from '../lib/format.js'
@@ -132,6 +134,36 @@ function CalendarCard({ workouts, races, today }) {
   )
 }
 
+/** Constância (mapa do ano e semanas seguidas) e as últimas atividades feitas. */
+function ConstancyCard({ workouts, races, today }) {
+  const days = activityDays(workouts, races)
+  const recent = recentActivities(workouts, races, today)
+  return (
+    <>
+      <div className="section-title"><h2>Constância</h2></div>
+      {days.size ? <YearMap days={days} today={today} /> : <div className="card muted small" data-testid="year-map-empty">Nenhum treino feito ou prova concluída registrados ainda. Ao marcar treinos como feitos (ou importar do relógio), o mapa do ano e a sequência de semanas aparecem aqui.</div>}
+      {recent.length > 0 && (
+        <>
+          <div className="section-title"><h2>Últimas atividades</h2><Link to="/treinos">Ver todas</Link></div>
+          <div className="card" data-testid="recent">
+            <ul className="ra-list">
+              {recent.map((a) => (
+                <li key={`${a.kind}-${a.id}`}>
+                  <Link to={a.link} className="ra-item" data-testid="recent-item">
+                    <span className={`wm-card-ic ${a.kind === 'prova' ? 'wm-race' : 'ws-feito'}`}>{a.kind === 'prova' ? <IconFlag /> : <SportIcon sport={a.sport} />}</span>
+                    <span className="ra-body"><b>{a.name}</b><span className="muted small">{formatDateBR(a.date)}{a.kind === 'prova' ? ' · prova' : ''}{a.fromWatch ? <> · <IconWatch /> relógio</> : ''}</span></span>
+                    <span className="ra-right">{a.km != null && <div><b>{formatKm(a.km)}</b></div>}{a.sec > 0 && <div className="muted">{formatDuration(a.sec)}</div>}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
 export default function Painel() {
   const { races, goals, workouts } = useStore()
   const today = todayISO()
@@ -152,6 +184,7 @@ export default function Painel() {
         )}
         <WeekCard w={week} today={today} />
         <CalendarCard workouts={workouts} races={races} today={today} />
+        <ConstancyCard workouts={workouts} races={races} today={today} />
       </div>
     </>
   )

@@ -1,0 +1,100 @@
+// Painel da atleta: como estou chegando na próxima prova. Junta o que o app já sabe, sem inventar números.
+import { Link } from 'react-router-dom'
+import { useStore } from '../services/store.js'
+import { EmptyState, TopBar } from '../components/ui.jsx'
+import { nextRacePanel } from '../lib/painel.js'
+import { LEVEL_LABEL } from '../lib/estimates.js'
+import { countdownLabel, formatDateBR, todayISO } from '../lib/dates.js'
+import { formatDuration, formatKm, formatPace } from '../lib/format.js'
+
+const FLAG = { ok: 'flag-ok', perto: 'flag-info', atencao: 'flag-warn' }
+
+function Level({ level, testid }) {
+  if (!level) return <span className="flag" data-testid={testid}>Sem dados</span>
+  return <span className={`flag ${FLAG[level]}`} data-testid={testid}>{LEVEL_LABEL[level]}</span>
+}
+
+function PaceRow({ p, race }) {
+  let body
+  if (p.missing === 'sem-distancia') body = <>Sem distância cadastrada. <Link to={`/corridas/${race.id}/editar`}>Editar prova</Link></>
+  else if (p.missing === 'sem-meta') body = <>Sem meta nesta prova{p.prediction ? <> · pelas suas provas, ~{formatDuration(p.prediction.estimate)}</> : ''}. <Link to={`/corridas/${race.id}/editar`}>Definir meta</Link></>
+  else if (p.missing === 'sem-provas') body = <>Ainda sem prova concluída (3 km ou mais, últimos 2 anos) para prever o tempo.</>
+  else body = <>Previsto <b>{formatDuration(p.estimate)}</b> · meta {formatDuration(p.target)} <span className="muted">({p.diff <= 0 ? `${formatDuration(-p.diff)} abaixo` : `${formatDuration(p.diff)} acima`})</span></>
+  return (
+    <li className="painel-row" data-testid="painel-pace">
+      <div className="painel-row-head"><b>Ritmo</b><Level level={p.level} testid="painel-pace-level" /></div>
+      <div className="small">{body}</div>
+    </li>
+  )
+}
+
+function VolumeRow({ v }) {
+  let body
+  if (v.missing) body = <>Nenhuma corrida planejada ou feita nas últimas {v.weeks} semanas. <Link to="/treinos/planejar">Planejar a semana</Link></>
+  else {
+    body = (
+      <>
+        <b>{v.done} de {v.planned}</b> corridas feitas nas últimas {v.weeks} semanas
+        {v.kmCount > 0 && <> · {formatKm(v.km)}</>}
+        {(v.skipped > 0 || v.missed > 0) && <span className="muted"> ({[v.skipped && `${v.skipped} não ${v.skipped === 1 ? 'feita' : 'feitas'}`, v.missed && `${v.missed} sem marcar`].filter(Boolean).join(', ')})</span>}
+      </>
+    )
+  }
+  return (
+    <li className="painel-row" data-testid="painel-volume">
+      <div className="painel-row-head"><b>Treinos</b><Level level={v.level} testid="painel-volume-level" /></div>
+      <div className="small">{body}</div>
+    </li>
+  )
+}
+
+function NextRace({ data }) {
+  const { race: r, days, target, pace, volume, level } = data
+  return (
+    <>
+      <Link to={`/corridas/${r.id}`} className="hero" data-testid="painel-race">
+        <div className="eyebrow">Próxima prova</div>
+        <div className="count">{countdownLabel(r.date, todayISO()) || `${days} dias`}</div>
+        <div className="name">{r.name}</div>
+        <div className="meta">{[formatDateBR(r.date), r.startTime && `largada ${r.startTime}`, [r.city, r.state].filter(Boolean).join('/')].filter(Boolean).join(' · ')}</div>
+        <div className="chips">
+          {r.distanceKm != null && <span className="chip">{formatKm(r.distanceKm)}</span>}
+          {target ? <span className="chip">Meta {formatDuration(target.sec)}{r.distanceKm ? ` · ${formatPace(target.sec / r.distanceKm).replace(' /km', '/km')}` : ''}{target.from === 'objetivo' ? ' (objetivo)' : ''}</span> : <span className="chip chip-dim">Sem meta</span>}
+        </div>
+      </Link>
+      <div className="card" data-testid="painel-track">
+        <div className="painel-row-head">
+          <h2 style={{ margin: 0 }}>Preparação</h2>
+          {level ? <Level level={level} testid="painel-level" /> : <span className="muted small" data-testid="painel-level">Ainda sem dados para dizer</span>}
+        </div>
+        <ul className="painel-rows">
+          <PaceRow p={pace} race={r} />
+          <VolumeRow v={volume} />
+        </ul>
+        <p className="note">Estimativa pelos seus registros: ritmo pelas provas concluídas, treinos pelo planejado. Não é plano de treino.</p>
+      </div>
+    </>
+  )
+}
+
+export default function Painel() {
+  const { races, goals, workouts } = useStore()
+  const today = todayISO()
+  const data = nextRacePanel({ races, goals, workouts, today })
+  return (
+    <>
+      <TopBar title="Painel" sub="Como estou chegando na próxima prova" />
+      <div className="page painel">
+        {data ? (
+          <NextRace data={data} />
+        ) : (
+          <EmptyState
+            title="Nenhuma prova inscrita pela frente"
+            text="Quando você marcar uma prova como inscrita, o Painel mostra quantos dias faltam e se o treino está no rumo."
+            action={<Link to="/corridas" className="btn btn-primary">Ver corridas</Link>}
+          />
+        )}
+      </div>
+    </>
+  )
+}

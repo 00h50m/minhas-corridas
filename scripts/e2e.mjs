@@ -13,8 +13,15 @@ fs.mkdirSync(SHOTS, { recursive: true })
 const DL = path.resolve(SHOTS, 'downloads')
 fs.mkdirSync(DL, { recursive: true })
 
+// Data fixa (25/11/2026): o teste usa provas do ano e quebrava perto da virada do ano.
+const NOW = '2026-11-25T12:00:00-03:00'
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] })
 const page = await browser.newPage()
+await page.evaluateOnNewDocument((fixed) => {
+  const Real = Date
+  class FakeDate extends Real { constructor(...a) { super(...(a.length ? a : [fixed])) } static now() { return fixed } }
+  window.Date = FakeDate
+}, Date.parse(NOW))
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
 const cdp = await page.createCDPSession()
 await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL })
@@ -69,8 +76,8 @@ const go = (p) => page.goto(BASE + p, { waitUntil: 'networkidle0' })
 
 // Datas relativas a hoje, sem fuso
 // Dias até a meia (até 40, sem passar para o ano seguinte: os gastos e o orçamento contam por ano)
-const MEIA = Math.max(8, Math.min(40, Math.round((new Date(new Date().getFullYear(), 11, 31) - new Date()) / 86400000) - 1))
-const iso = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const MEIA = Math.max(8, Math.min(40, Math.round((new Date(new Date(NOW).getFullYear(), 11, 31) - new Date(NOW)) / 86400000) - 1))
+const iso = (offset) => { const d = new Date(NOW); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const br = (s) => s.split('-').reverse().join('/')
 
 await go('/')
@@ -472,6 +479,11 @@ ok('7c. Objetivo editado e excluído com confirmação')
 const before = await page.evaluate(() => localStorage.getItem('minhas-corridas:v1'))
 await page.close()
 const page2 = await browser.newPage()
+await page2.evaluateOnNewDocument((fixed) => {
+  const Real = Date
+  class FakeDate extends Real { constructor(...a) { super(...(a.length ? a : [fixed])) } static now() { return fixed } }
+  window.Date = FakeDate
+}, Date.parse(NOW))
 await page2.setViewport({ width: 390, height: 844, isMobile: true })
 await page2.goto(BASE + '/historico', { waitUntil: 'networkidle0' })
 const t2 = await page2.evaluate(() => document.body.innerText)

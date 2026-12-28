@@ -10,8 +10,15 @@ const ok = (m) => console.log('✓ ' + m)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 let step = 0
 
+// Data fixa (25/11/2026): o teste usa provas do ano e quebrava perto da virada do ano.
+const NOW = '2026-11-25T12:00:00-03:00'
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] })
 const p = await browser.newPage()
+await p.evaluateOnNewDocument((fixed) => {
+  const Real = Date
+  class FakeDate extends Real { constructor(...a) { super(...(a.length ? a : [fixed])) } static now() { return fixed } }
+  window.Date = FakeDate
+}, Date.parse(NOW))
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
 const errors = []
 p.on('pageerror', (e) => errors.push(e.message))
@@ -32,8 +39,8 @@ const click = async (sel, s) => {
 }
 const stored = () => p.evaluate(() => JSON.parse(localStorage.getItem('minhas-corridas:v1')))
 
-const iso = (off) => { const d = new Date(); d.setDate(d.getDate() + off); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-const y = new Date().getFullYear()
+const iso = (off) => { const d = new Date(NOW); d.setDate(d.getDate() + off); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const y = new Date(NOW).getFullYear()
 const res = (km, t) => ({ officialDistanceKm: km, netTime: t, isOfficial: true, watch: null })
 const races = [
   { id: 'pago', name: '10K de Março', status: 'concluida', date: `${y}-03-01`, distanceKm: 10, fee: 150, feePaid: 140, transportPaid: 60, result: res(10, 3000) },

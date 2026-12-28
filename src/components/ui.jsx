@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { STATUS_BY_ID } from '../lib/model.js'
 import { dayOfMonth, formatDateBR, monthShort, weekdayShort } from '../lib/dates.js'
 import { formatKm } from '../lib/format.js'
-import { IconBack, IconFlag, IconHistory, IconHome, IconMap, IconMedal, IconPlus, IconSearch, IconSettings, IconStory, IconTarget, IconTrophy, IconWorkout, RunnerArt } from './Icons.jsx'
+import { IconBack, IconFlag, IconGauge, IconHistory, IconHome, IconMap, IconMedal, IconPlus, IconSearch, IconSettings, IconStory, IconTarget, IconTrophy, IconWorkout, RunnerArt } from './Icons.jsx'
 import { GOAL_STATUS_BY_ID } from '../lib/model.js'
 
 export function TopBar({ title, sub, back, right }) {
@@ -31,6 +31,7 @@ export function BottomNav() {
     <nav className="bottom-nav" aria-label="Navegação principal">
       <div className="inner">
         <NavLink to="/" end className={cls}><IconHome /><span>Início</span></NavLink>
+        <NavLink to="/painel" className={cls}><IconGauge /><span>Painel</span></NavLink>
         <NavLink to="/corridas" className={cls}><IconFlag /><span>Corridas</span></NavLink>
         <Link to="/corridas/nova" className="nav-fab" aria-label="Cadastrar corrida"><IconPlus /></Link>
         <NavLink to="/objetivos" className={cls}><IconTarget /><span>Objetivos</span></NavLink>
@@ -51,6 +52,7 @@ export function SideNav() {
       </Link>
       <Link to="/corridas/nova" className="btn btn-primary btn-block side-new"><IconPlus /> Cadastrar corrida</Link>
       <NavLink to="/" end className={cls}><IconHome /><span>Início</span></NavLink>
+      <NavLink to="/painel" className={cls}><IconGauge /><span>Painel</span></NavLink>
       <NavLink to="/corridas" className={cls}><IconFlag /><span>Corridas</span></NavLink>
       <NavLink to="/treinos" className={cls}><IconWorkout /><span>Treinos</span></NavLink>
       <NavLink to="/objetivos" className={cls}><IconTarget /><span>Objetivos</span></NavLink>

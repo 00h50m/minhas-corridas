@@ -1,0 +1,79 @@
+// Rodada 50: Painel da atleta, fase 1 — aba nova, próxima prova (dias, distância, meta) e "no rumo"
+// (ritmo previsto pelas provas × meta; corridas feitas × planejadas nas últimas 4 semanas). Data fixa: 28/12/2026.
+// Uso: npm run build && npx vite preview --port 4173 & node scripts/e2e-rodada50.mjs
+import puppeteer from 'puppeteer-core'
+
+const BASE = process.env.BASE || 'http://localhost:4173'
+const SHOTS = process.env.SHOTS || 'shots'
+const ok = (m) => console.log('✓ ' + m)
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] })
+const p = await browser.newPage()
+await p.setViewport({ width: 360, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+await p.emulateTimezone('America/Sao_Paulo')
+await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }])
+await p.evaluateOnNewDocument(() => {
+  const fixed = Date.parse('2026-12-28T15:00:00Z')
+  const Real = Date
+  class FakeDate extends Real { constructor(...a) { super(...(a.length ? a : [fixed])) } static now() { return fixed } }
+  window.Date = FakeDate
+})
+const errors = []
+p.on('pageerror', (e) => errors.push(e.message))
+p.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && errors.push(m.text()))
+const T = (sel = 'body') => p.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' '))
+const has = async (sel, list) => { const t = (await T(sel)).toLowerCase(); for (const x of list) if (!t.includes(x.toLowerCase())) throw new Error(`Em ${sel} faltou “${x}”:\n${t.slice(0, 2000)}`) }
+const lacks = async (sel, list) => { const t = (await T(sel)).toLowerCase(); for (const x of list) if (t.includes(x.toLowerCase())) throw new Error(`Em ${sel} não deveria ter “${x}”`) }
+const seed = (races, workouts = [], goals = []) => p.evaluate((r, w, g) => { localStorage.clear(); localStorage.setItem('minhas-corridas:v1', JSON.stringify({ version: 2, races: r, goals: g, workouts: w })); localStorage.setItem('minhas-corridas:instalar-dispensado', String(Date.now())); localStorage.setItem('minhas-corridas:perfil', JSON.stringify({ data: { name: 'Corredora Exemplo' } })) }, races, workouts, goals)
+
+const done = { id: 'a', name: 'Prova Exemplo A', status: 'concluida', state: 'SP', city: 'Campinas', date: '2026-11-08', distanceKm: 5, result: { isOfficial: true, officialDistanceKm: 5, netTime: 1500 } }
+const next = { id: 'b', name: 'Prova Exemplo B', status: 'inscrita', state: 'SP', city: 'Jundiaí', date: '2027-01-25', startTime: '07:00', distanceKm: 5, targetTime: 1530 }
+const W = (id, date, status, km) => ({ id, name: 'Rodagem', date, sport: 'corrida', status, items: [{ id: id + 's', type: 'corrida', duration: { kind: 'time', value: 1800 }, target: { kind: 'none', min: null, max: null } }], ...(status === 'feito' ? { result: { distanceKm: km, elapsedSec: 1800 } } : {}) })
+
+await p.goto(BASE + '/', { waitUntil: 'networkidle0' })
+
+// 1. Sem prova inscrita: estado vazio
+await seed([done])
+await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
+await has('body', ['Painel', 'Nenhuma prova inscrita pela frente', 'Ver corridas'])
+ok('Sem prova inscrita: estado vazio com “Ver corridas”')
+
+// 2. Aba no menu de baixo
+await p.goto(BASE + '/', { waitUntil: 'networkidle0' })
+await has('.bottom-nav', ['Início', 'Painel', 'Corridas', 'Objetivos', 'Histórico'])
+await p.screenshot({ path: `${SHOTS}/r50-nav.png`, clip: { x: 0, y: 700, width: 360, height: 100 } })
+ok('Menu de baixo com a aba Painel (Cadastrar corrida e as outras abas continuam)')
+
+// 3. Prova com meta, provas para prever e treinos: no rumo
+const ws = [W('w1', '2026-12-02', 'feito', 6), W('w2', '2026-12-09', 'feito', 7), W('w3', '2026-12-16', 'feito', 6.5), W('w4', '2026-12-20', 'pulado'), W('w5', '2026-12-23', 'feito', 8), W('w6', '2026-12-28', 'planejado')]
+await seed([done, next], ws)
+await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
+await p.waitForSelector('[data-testid=painel-race]')
+await has('[data-testid=painel-race]', ['Próxima prova', 'Faltam 28 dias', 'Prova Exemplo B', '25/01/2027', '5 km', 'Meta 25:30'])
+await has('[data-testid=painel-pace]', ['Ritmo', 'No rumo', 'Previsto 25:00', 'meta 25:30', '0:30 abaixo'])
+await has('[data-testid=painel-volume]', ['Treinos', 'No rumo', '4 de 5', 'últimas 4 semanas', '27,5 km', '1 não feita'])
+await has('[data-testid=painel-level]', ['No rumo'])
+await has('[data-testid=painel-track]', ['Estimativa'])
+await p.screenshot({ path: `${SHOTS}/r50-painel.png`, fullPage: true })
+ok('Próxima prova: faltam 28 dias, 5 km, meta 25:30; ritmo previsto 25:00 (no rumo); 4 de 5 corridas, 27,5 km (no rumo)')
+
+// 4. Sem meta e sem treinos: não dá nota, explica o que falta
+await seed([done, { ...next, targetTime: null }], [])
+await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
+await has('[data-testid=painel-race]', ['Sem meta'])
+await has('[data-testid=painel-pace]', ['Sem meta nesta prova', 'pelas suas provas, ~25:00', 'Definir meta', 'Sem dados'])
+await has('[data-testid=painel-volume]', ['Nenhuma corrida planejada ou feita', 'Planejar a semana', 'Sem dados'])
+await has('[data-testid=painel-level]', ['Ainda sem dados para dizer'])
+await lacks('[data-testid=painel-track]', ['No rumo ', '0 de 0'])
+await p.screenshot({ path: `${SHOTS}/r50-sem-dados.png`, fullPage: true })
+ok('Sem meta e sem treinos: “Ainda sem dados para dizer”, sem nota inventada')
+
+// 5. Planejou e não fez: zero de verdade → atenção
+await seed([done, next], [W('w7', '2026-12-21', 'planejado')])
+await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
+await has('[data-testid=painel-volume]', ['0 de 1', 'Atenção', '1 sem marcar'])
+await has('[data-testid=painel-level]', ['Atenção'])
+ok('Planejou e não fez: “0 de 1” (é zero, não falta de registro) → Atenção')
+
+if (errors.length) throw new Error('Erros no console:\n' + errors.join('\n'))
+await browser.close()
+ok('Sem erros no console')

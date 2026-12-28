@@ -30,6 +30,7 @@ const Logistics = lazy(() => import('./pages/Logistics.jsx'))
 const YearReview = lazy(() => import('./pages/YearReview.jsx'))
 const Privacy = lazy(() => import('./pages/Privacy.jsx'))
 const PeoplePlaces = lazy(() => import('./pages/PeoplePlaces.jsx'))
+const Painel = lazy(() => import('./pages/Painel.jsx'))
 const Workouts = lazy(() => import('./pages/Workouts.jsx'))
 const WorkoutForm = lazy(() => import('./pages/WorkoutForm.jsx'))
 const WorkoutDetail = lazy(() => import('./pages/WorkoutDetail.jsx'))
@@ -162,6 +163,7 @@ export default function App() {
                 <Route path="/objetivos/novo" element={<GoalForm />} />
                 <Route path="/objetivos/:id" element={<GoalDetail />} />
                 <Route path="/objetivos/:id/editar" element={<GoalForm key="edit" />} />
+                <Route path="/painel" element={<Painel />} />
                 <Route path="/stories" element={<Stories />} />
                 <Route path="/passaporte" element={<Passport />} />
                 <Route path="/mapa" element={<RunsMap />} />

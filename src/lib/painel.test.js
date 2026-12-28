@@ -1,0 +1,86 @@
+// Painel da atleta, fase 1: próxima prova e "no rumo" (ritmo pelas provas × meta; treinos feitos × planejados).
+import { describe, expect, it } from 'vitest'
+import { nextRacePanel, raceTarget, runVolume } from './painel.js'
+import { combineLevels, levelOf, ON_TRACK } from './estimates.js'
+import { normalizeRace } from './model.js'
+import { normalizeWorkout } from './workout.js'
+
+const TODAY = '2026-12-28'
+const R = (o) => normalizeRace({ state: 'SP', ...o, id: o.id ?? o.name })
+const done5k = R({ id: 'd1', name: 'Prova Exemplo A', status: 'concluida', date: '2026-11-08', distanceKm: 5, result: { isOfficial: true, officialDistanceKm: 5, netTime: 1500 } })
+const next = (o = {}) => R({ id: 'n1', name: 'Prova Exemplo B', status: 'inscrita', date: '2027-01-25', distanceKm: 5, ...o })
+const W = (date, status, km = 6) => ({ ...normalizeWorkout({ name: 'Rodagem', date, sport: 'corrida', items: [{ type: 'corrida', duration: { kind: 'time', value: 1800 } }] }), id: `${date}-${status}`, status, ...(status === 'feito' ? { result: { distanceKm: km, elapsedSec: 1800 } } : {}) })
+
+describe('limites das estimativas', () => {
+  it('nível por razão e combinação dos sinais', () => {
+    expect(levelOf(0.98, ON_TRACK.pace, false)).toBe('ok')
+    expect(levelOf(1.02, ON_TRACK.pace, false)).toBe('perto')
+    expect(levelOf(1.05, ON_TRACK.pace, false)).toBe('atencao')
+    expect(levelOf(0.8, ON_TRACK.volume)).toBe('ok')
+    expect(levelOf(0.6, ON_TRACK.volume)).toBe('perto')
+    expect(levelOf(0.5, ON_TRACK.volume)).toBe('atencao')
+    expect(levelOf(null, ON_TRACK.volume)).toBe(null)
+    expect(combineLevels(['ok', 'ok'])).toBe('ok')
+    expect(combineLevels(['ok', 'perto'])).toBe('perto')
+    expect(combineLevels(['perto', 'atencao'])).toBe('atencao')
+    expect(combineLevels([null, 'ok'])).toBe('ok')
+    expect(combineLevels([null, undefined])).toBe(null)
+  })
+})
+
+describe('próxima prova no Painel', () => {
+  it('sem prova inscrita pela frente: nada (estado vazio)', () => {
+    expect(nextRacePanel({ races: [done5k], today: TODAY })).toBe(null)
+    expect(nextRacePanel({ races: [next({ status: 'interesse' })], today: TODAY })).toBe(null)
+  })
+
+  it('dias, distância e meta; ritmo previsto pelas provas × meta', () => {
+    const p = nextRacePanel({ races: [done5k, next({ targetTime: 1530 })], today: TODAY })
+    expect(p.days).toBe(28)
+    expect(p.km).toBe(5)
+    expect(p.target).toEqual({ sec: 1530, from: 'prova' })
+    expect(p.pace).toMatchObject({ level: 'ok', estimate: 1500, target: 1530, diff: -30 })
+    const longe = nextRacePanel({ races: [done5k, next({ targetTime: 1400 })], today: TODAY })
+    expect(longe.pace.level).toBe('atencao')
+  })
+
+  it('sem meta: usa objetivo de tempo ativo na mesma distância; sem nenhum, não dá nível', () => {
+    const g = { id: 'g', type: 'tempo', status: 'andamento', title: 'Sub 25', distanceKm: 5, targetValue: 1500 }
+    expect(raceTarget(next(), [g])).toMatchObject({ sec: 1500, from: 'objetivo' })
+    expect(raceTarget(next(), [{ ...g, distanceKm: 10 }])).toBe(null)
+    expect(raceTarget(next(), [{ ...g, deadline: '2027-01-01' }])).toBe(null)
+    const p = nextRacePanel({ races: [done5k, next()], today: TODAY })
+    expect(p.pace.missing).toBe('sem-meta')
+    expect(p.pace.prediction.estimate).toBe(1500)
+    expect(p.level).toBe(null)
+  })
+
+  it('sem prova concluída para prever: sem nível de ritmo', () => {
+    const p = nextRacePanel({ races: [next({ targetTime: 1500 })], today: TODAY })
+    expect(p.pace.missing).toBe('sem-provas')
+  })
+})
+
+describe('treinos feitos × planejados', () => {
+  it('conta as últimas 4 semanas; hoje só entra se já foi feito; zero ≠ sem registro', () => {
+    const ws = [W('2026-12-01', 'feito', 8), W('2026-12-10', 'feito'), W('2026-12-15', 'pulado'), W('2026-12-20', 'planejado'), W('2026-12-27', 'feito', 5.5), W(TODAY, 'planejado'), W('2026-11-20', 'feito')]
+    const v = runVolume(ws, TODAY)
+    expect(v).toMatchObject({ planned: 5, done: 3, skipped: 1, missed: 1, km: 19.5, kmCount: 3 })
+    expect(v.ratio).toBeCloseTo(0.6)
+    // nada planejado nem feito: sem registro (não é "0 de 0")
+    const empty = runVolume([], TODAY)
+    expect(empty.planned).toBe(0)
+    expect(empty.ratio).toBe(null)
+    const p = nextRacePanel({ races: [next()], workouts: [], today: TODAY })
+    expect(p.volume.missing).toBe('sem-treinos')
+    // planejou e não fez: é zero de verdade (atenção)
+    const zero = nextRacePanel({ races: [next()], workouts: [W('2026-12-20', 'planejado')], today: TODAY })
+    expect(zero.volume).toMatchObject({ planned: 1, done: 0, level: 'atencao' })
+    expect(zero.level).toBe('atencao')
+  })
+
+  it('musculação não entra na conta de corridas', () => {
+    const gym = { ...normalizeWorkout({ name: 'Academia', date: '2026-12-20', sport: 'academia', plannedMin: 50 }), id: 'gym', status: 'feito' }
+    expect(runVolume([gym], TODAY).planned).toBe(0)
+  })
+})

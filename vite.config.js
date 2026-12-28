@@ -34,7 +34,11 @@ export default defineConfig({
           { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
-      workbox: { navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/api\//, /^\/agenda\//], importScripts: ['push-sw.js'] }
+      workbox: {
+        // Gráficos (ECharts) e partes pesadas: fora da instalação; baixam ao abrir e ficam guardados para usar sem internet
+        globIgnores: ['**/PerfChart-*.js'],
+        runtimeCaching: [{ urlPattern: /\/assets\/PerfChart-[^/]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'paceon-graficos', expiration: { maxEntries: 4 } } }],
+        navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/api\//, /^\/agenda\//], importScripts: ['push-sw.js'] }
     })
   ],
   build: {

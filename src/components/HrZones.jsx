@@ -25,7 +25,8 @@ export function useZones() {
 const mins = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.round((s % 3600) / 60)).padStart(2, '0')}` : `${Math.round(s / 60)} min`)
 
 /** Barra + legenda. hasIntervals: treino com tiros (muda a leitura). title: opcional. */
-export default function HrZones({ hist, hasIntervals = false, title = 'Zonas de frequência cardíaca', compact = false }) {
+/** noRead: sem a leitura de treino (para somas de vários treinos, onde ela não se aplica). */
+export default function HrZones({ hist, hasIntervals = false, title = 'Zonas de frequência cardíaca', compact = false, noRead = false }) {
   const zones = useZones()
   if (!hist) return null
   if (!zones) {
@@ -38,7 +39,7 @@ export default function HrZones({ hist, hasIntervals = false, title = 'Zonas de 
   }
   const t = timeInZones(hist, zones)
   if (!t) return null
-  const read = zoneRead(t, { hasIntervals })
+  const read = noRead ? null : zoneRead(t, { hasIntervals })
   return (
     <div className="hrz" data-testid="hrz">
       <div className="small">{compact ? <span className="muted">{title}</span> : <b>{title}</b>}</div>

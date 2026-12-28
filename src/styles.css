@@ -1775,3 +1775,13 @@ details.link-import { margin-top: 0; }
 .ra-body b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ra-right { text-align: right; font-size: 13px; white-space: nowrap; }
 .ra-body .small svg { width: 13px; height: 13px; vertical-align: -2px; }
+.perf-periods button { padding-left: 4px; padding-right: 4px; }
+.perf-mods { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.perf-mods .chip { border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; padding: 5px 12px; }
+.chip-on { background: var(--brand); color: #fff; }
+.perf-stats { margin-top: 12px; }
+.perf-chart { height: 190px; margin-top: 10px; }
+.perf-none { margin-top: 12px; }
+.perf-ex { margin-top: 10px; }
+.perf-zones { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.perf-unit { font-size: 13px; font-family: var(--body, inherit); font-weight: 700; color: var(--ink-3); margin-left: 2px; }

@@ -8,6 +8,7 @@ const WorkoutMonth = lazy(() => import('../components/WorkoutMonth.jsx'))
 import { EmptyState, TopBar } from '../components/ui.jsx'
 import { activityDays, nextRacePanel, recentActivities, weekPanel } from '../lib/painel.js'
 import YearMap from '../components/YearMap.jsx'
+import Performance from '../components/Performance.jsx'
 import { IconFlag, IconWatch, SportIcon } from '../components/Icons.jsx'
 import { LEVEL_LABEL } from '../lib/estimates.js'
 import { countdownLabel, formatDateBR, todayISO } from '../lib/dates.js'
@@ -185,6 +186,7 @@ export default function Painel() {
         <WeekCard w={week} today={today} />
         <CalendarCard workouts={workouts} races={races} today={today} />
         <ConstancyCard workouts={workouts} races={races} today={today} />
+        <Performance workouts={workouts} races={races} today={today} />
       </div>
     </>
   )

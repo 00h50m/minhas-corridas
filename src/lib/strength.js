@@ -74,6 +74,14 @@ function groupsOf(w) {
   return [...by.values()]
 }
 
+/** Séries e volume (kg × repetições) de um treino de força feito; volume null sem carga anotada. */
+export function workoutStrength(w) {
+  if (!isStrength(w)) return null
+  const gs = groupsOf(w).filter((g) => g.name !== 'Aquecimento')
+  const volume = gs.reduce((a, g) => a + (g.volume || 0), 0)
+  return { sets: gs.reduce((a, g) => a + g.sets, 0), volume: volume > 0 ? Math.round(volume) : null }
+}
+
 /**
  * Evolução por exercício a partir dos treinos feitos com séries do relógio (mais antigos primeiro):
  * [{ name, sessions: [{ date, workoutId, sets, reps, maxKg, volume }], bestKg, bestKgDate, bestVolume, firstKg, lastKg, last }]

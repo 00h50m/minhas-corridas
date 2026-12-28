@@ -1,7 +1,8 @@
-// Rodada 50: Painel da atleta, fases 1 a 4 — aba nova, próxima prova (dias, distância, meta) e "no rumo"
+// Rodada 50: Painel da atleta, fases 1 a 5 — aba nova, próxima prova (dias, distância, meta) e "no rumo"
 // (ritmo previsto pelas provas × meta; corridas feitas × planejadas nas últimas 4 semanas) e a semana
 // (planejado × feito, km de corrida, musculação do app e do relógio) e o calendário (semana em lista e mês);
-// constância (mapa do ano, semanas seguidas) e últimas atividades. Data fixa: 28/12/2026.
+// constância (mapa do ano, semanas seguidas) e últimas atividades; desempenho por modalidade (período,
+// pace = tempo total ÷ distância total, carga na musculação, zonas de FC filtradas). Data fixa: 28/12/2026.
 // Uso: npm run build && npx vite preview --port 4173 & node scripts/e2e-rodada50.mjs
 import puppeteer from 'puppeteer-core'
 
@@ -165,6 +166,42 @@ await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
 await has('[data-testid=year-map-empty]', ['Nenhum treino feito'])
 if (await p.$('[data-testid=recent]')) throw new Error('Sem atividades, não deveria listar últimas atividades')
 ok('Sem atividade feita: estado vazio no lugar do mapa')
+
+// 11. Desempenho por modalidade
+const hh = (z) => { const h = new Array(32).fill(0); h[z] = 900; return h }
+const rr = (id, date, km, sec, z) => ({ ...W(id, date, 'feito', km), result: { distanceKm: km, elapsedSec: sec, ...(z != null ? { hrHist: hh(z) } : {}) } })
+const gg = (id, date, sets) => G(id, date, 'feito', { result: { elapsedSec: 3000, sets } })
+await seed([done, next], [
+  rr('p1', '2026-12-22', 10, 3000, 18), rr('p2', '2026-12-24', 2, 900, 24), rr('p3', '2026-12-08', 8, 2560, 18), rr('p4', '2026-10-06', 6, 2100),
+  gg('p5', '2026-12-09', [{ cat: 28, reps: 10, kg: 40, sec: 40 }, { cat: 28, reps: 10, kg: 40, sec: 40 }]), gg('p6', '2026-12-23', [{ cat: 28, reps: 8, kg: 50, sec: 40 }])
+])
+await p.evaluate(() => localStorage.setItem('minhas-corridas:perfil', JSON.stringify({ data: { name: 'Corredora Exemplo', hr: { max: 190 } } })))
+await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
+await p.waitForSelector('[data-testid=performance]')
+await p.waitForSelector('[data-testid=perf-chart] svg')
+await has('[data-testid=performance]', ['4 sem', '12 sem', '24 sem', '52 sem', 'Corrida', 'Musculação'])
+// 12 semanas: 3 corridas + a prova (08/11); pace = (3000+900+2560+1500)/(10+2+8+5) = 318,4 → 5:18
+await has('[data-testid=perf-km]', ['25 km'])
+await has('[data-testid=perf-pace]', ['5:18', 'pace médio'])
+await has('[data-testid=performance]', ['Pace médio = tempo total ÷ distância total'])
+await has('[data-testid=perf-zones]', ['3 atividades com FC', 'Z4', '67%'])
+await lacks('[data-testid=perf-zones]', ['rodagem leve'])
+await p.evaluate(() => document.querySelector('[data-testid=performance]').scrollIntoView({ block: 'start' }))
+await p.screenshot({ path: `${SHOTS}/r50-desempenho.png` })
+await p.$eval('[data-testid=perf-w4]', (e) => e.click())
+await has('[data-testid=perf-km]', ['20 km'])
+await p.$eval('[data-testid=perf-w52]', (e) => e.click())
+await has('[data-testid=perf-km]', ['31 km'])
+ok('Desempenho · corrida: 12 sem = 25 km, pace 5:18 (tempo total ÷ distância total, com a prova); 4 sem = 20 km; 52 sem = 31 km; zonas de 3 atividades com FC')
+await p.$eval('[data-testid=perf-w12]', (e) => e.click())
+await p.$eval('[data-testid=perf-mod-academia]', (e) => e.click())
+await has('[data-testid=perf-sessions]', ['2', 'sessões'])
+await has('[data-testid=perf-volume]', ['1,2 t', 'volume'])
+await has('[data-testid=perf-ex]', ['40 kg', '50 kg', '2 sessões'])
+await has('[data-testid=perf-zones]', ['nenhuma atividade com FC'])
+await p.evaluate(() => document.querySelector('[data-testid=performance]').scrollIntoView({ block: 'start' }))
+await p.screenshot({ path: `${SHOTS}/r50-desempenho-musc.png` })
+ok('Desempenho · musculação: 2 sessões, volume 1,2 t, carga 40 → 50 kg; zonas sem FC dizem que não há registro')
 
 if (errors.length) throw new Error('Erros no console:\n' + errors.join('\n'))
 await browser.close()

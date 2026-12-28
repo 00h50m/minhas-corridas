@@ -222,7 +222,7 @@ export default function Settings() {
         <div className="section-title"><h2>Zona de cuidado</h2></div>
         <button className="btn btn-danger btn-block" onClick={onClear} disabled={empty}><IconTrash /> Apagar todos os dados</button>
 
-        <p className="note" style={{ textAlign: 'center', marginTop: 24 }}>PaceOn · versão {APP_VERSION} · <Link to="/privacidade">Política de privacidade</Link></p>
+        <p className="note" style={{ textAlign: 'center', marginTop: 24 }}>PaceOn · versão {APP_VERSION} · <Link to="/privacidade">Política de privacidade</Link> · <Link to="/creditos">Créditos</Link></p>
       </div>
     </>
   )

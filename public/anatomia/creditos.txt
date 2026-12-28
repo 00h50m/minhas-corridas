@@ -1,0 +1,20 @@
+Modelo anatômico da Visão 360
+
+Modelo adaptado por Gavu a partir de Écorché, de Charleeh, com geometria do BodyParts3D e do Z-Anatomy.
+Écorché: https://github.com/Charleeh/ecorche/tree/320805e06aee51e2e6f6b22533eb2a59d43f2d4d
+Créditos e modificações anteriores: https://github.com/Charleeh/ecorche/blob/320805e06aee51e2e6f6b22533eb2a59d43f2d4d/ATTRIBUTION.md
+
+BodyParts3D, © The Database Center for Life Science. Licença CC BY 4.0.
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+Z-Anatomy, de Gauthier Kervyn. Licença CC BY-SA 4.0.
+https://www.z-anatomy.com/
+Parte das superfícies de Z-Anatomy vem da exportação BodyExplorer de Johan Bellander.
+https://github.com/JohanBellander/BodyExplorer/tree/7d04bf3c4de2bd9cb234dd51d7e6857c099afafd
+
+A adaptação da Gavu identifica na malha as estruturas nomeadas do Écorché. As superfícies dos bíceps, tríceps, antebraços, três porções dos deltoides, reto abdominal, oblíquos, adutores, trapézio e região lombar possuem materiais próprios para a visualização de fadiga. No abdômen e na lombar, a área selecionável acompanha também o tecido superficial que recobre o reto abdominal e a camada posterior da fáscia toracolombar, respectivamente.
+
+O rosto, as mãos e os pés vêm do BodyParts3D 4.0 (FMA7163). O contorno externo do pescoço foi suavizado para acompanhar a musculatura subjacente. As cores e os materiais foram substituídos, e a malha simplificada e comprimida para o navegador. A topografia ilustra grupos musculares de uma figura de referência.
+
+O arquivo atleta.glb e suas adaptações estão sob a licença Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+Uma cópia da licença acompanha o modelo em CC-BY-SA-4.0.txt, e ATTRIBUTION.md contém os créditos originais.

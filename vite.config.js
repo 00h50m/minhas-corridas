@@ -36,8 +36,12 @@ export default defineConfig({
       },
       workbox: {
         // Gráficos (ECharts) e partes pesadas: fora da instalação; baixam ao abrir e ficam guardados para usar sem internet
-        globIgnores: ['**/PerfChart-*.js'],
-        runtimeCaching: [{ urlPattern: /\/assets\/PerfChart-[^/]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'paceon-graficos', expiration: { maxEntries: 4 } } }],
+        globIgnores: ['**/PerfChart-*.js', '**/Body3D-*.js'],
+        runtimeCaching: [
+          { urlPattern: /\/assets\/(PerfChart|Body3D)-[^/]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'paceon-graficos', expiration: { maxEntries: 6 } } },
+          // modelo anatômico 3D (1,9 MB): baixa ao abrir o 3D e fica guardado
+          { urlPattern: /\/anatomia\/atleta\.glb$/, handler: 'CacheFirst', options: { cacheName: 'paceon-anatomia', expiration: { maxEntries: 2 } } }
+        ],
         navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/api\//, /^\/agenda\//], importScripts: ['push-sw.js'] }
     })
   ],

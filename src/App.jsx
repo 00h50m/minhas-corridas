@@ -29,6 +29,7 @@ const Profile = lazy(() => import('./pages/Profile.jsx'))
 const Logistics = lazy(() => import('./pages/Logistics.jsx'))
 const YearReview = lazy(() => import('./pages/YearReview.jsx'))
 const Privacy = lazy(() => import('./pages/Privacy.jsx'))
+const Credits = lazy(() => import('./pages/Credits.jsx'))
 const PeoplePlaces = lazy(() => import('./pages/PeoplePlaces.jsx'))
 const Painel = lazy(() => import('./pages/Painel.jsx'))
 const Workouts = lazy(() => import('./pages/Workouts.jsx'))
@@ -190,6 +191,7 @@ export default function App() {
             <Route path="/lembretes" element={<Reminders />} />
             <Route path="/perfil" element={<Profile />} />
             <Route path="/privacidade" element={<Privacy />} />
+            <Route path="/creditos" element={<Credits />} />
             <Route path="/pessoas-e-lugares" element={<PeoplePlaces />} />
             <Route path="*" element={store.status === 'ready' ? <NotFound /> : null} />
           </Routes>

@@ -10,7 +10,7 @@ const jwt = `h.${Buffer.from(JSON.stringify({ exp: 9e9 })).toString('base64url')
 
 describe('leitura do bem-estar (formatos do Garmin Connect)', () => {
   it('sono (dailySleepDTO), resumo diário e série de body battery', () => {
-    expect(wellnessDay({ dailySleepDTO: { calendarDate: '2026-11-18', sleepTimeSeconds: 22800, sleepScores: { overall: { value: 71 } } } })).toEqual({ date: '2026-11-18', sleepSec: 22800, sleepScore: 71, bbWake: null, bbHigh: null, bbLow: null, rhr: null })
+    expect(wellnessDay({ dailySleepDTO: { calendarDate: '2026-11-18', sleepTimeSeconds: 22800, sleepScores: { overall: { value: 71 } } } })).toEqual({ date: '2026-11-18', sleepSec: 22800, sleepScore: 71, bbWake: null, bbHigh: null, bbLow: null, rhr: null, hrv: null, hrvWeek: null, hrvLow: null, hrvHigh: null })
     expect(wellnessDay({ calendarDate: '2026-11-18', restingHeartRate: 54, bodyBatteryHighestValue: 82, bodyBatteryAtWakeTime: 78 })).toMatchObject({ rhr: 54, bbHigh: 82, bbWake: 78 })
     expect(wellnessDay({ date: '2026-11-18', charged: 50, bodyBatteryValuesArray: [[1, 30], [2, 77], [3, 45]] })).toMatchObject({ bbHigh: 77, bbLow: 30 })
     expect(wellnessDay({ calendarDate: '2026-11-18' })).toBeNull()
@@ -31,7 +31,7 @@ describe('leitura do bem-estar (formatos do Garmin Connect)', () => {
     })
     const r = await handleGarmin(req({ action: 'wellness', key: 'chave-bem-estar-1', start: '2026-11-10', end: '2026-11-18' }), { fetchImpl })
     expect(r.status).toBe(200)
-    expect(r.body.days).toEqual([{ date: '2026-11-18', sleepSec: 24000, bbHigh: 66, bbLow: 20 }])
+    expect(r.body.days).toEqual([{ date: '2026-11-18', sleepSec: 24000, bbHigh: 66, bbLow: 20, bbLast: 66 }])
     const odd = await handleGarmin(req({ action: 'wellness', key: 'chave-bem-estar-2', start: '2026-11-10', end: '2026-11-18' }), { fetchImpl: vi.fn(async (url) => (String(url).endsWith('/token') ? new Response(jwt) : new Response(JSON.stringify({ entries: [{ dia: 1 }] })))) })
     expect(odd.body.days).toEqual([])
     expect(odd.body.shape.sleep).toEqual(['entries'])

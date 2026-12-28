@@ -52,3 +52,6 @@ export const FATIGUE = {
     natacao: { back: 4, 'front-delts': 3, 'side-delts': 2, 'rear-delts': 2, triceps: 2, chest: 1.5 }
   }
 }
+
+/** Relógio: tendência = média dos últimos 7 dias × 7 anteriores (mínimo de dias com dado em cada semana; diferença mínima). */
+export const WATCH_TREND = { days: 7, minDays: 3, history: 28, delta: { energia: 5, sono: 1800, hrv: 3, fcr: 2 } }

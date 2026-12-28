@@ -16,7 +16,7 @@ export function readWellness() {
   lastRaw = raw
   try {
     const s = JSON.parse(raw || 'null')
-    lastVal = s?.wellness ? { days: s.wellness, at: s.wellnessAt ?? null, shape: s.wellnessShape ?? null } : null
+    lastVal = s?.wellness ? { days: s.wellness, at: s.wellnessAt ?? null, shape: s.wellnessShape ?? null, connected: typeof s.key === 'string', lastSync: s.lastSync ?? null } : s && typeof s.key === 'string' ? { days: {}, at: null, shape: null, connected: true, lastSync: s.lastSync ?? null } : null
   } catch {
     lastVal = null
   }

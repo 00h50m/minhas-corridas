@@ -1852,3 +1852,18 @@ details.link-import { margin-top: 0; }
 .fat-list { display: grid; gap: 6px; margin-top: 12px; }
 .fat-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
 .fat-row.on { border-color: var(--brand); }
+/* Relógio */
+.wt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wt-tile { display: grid; gap: 2px; text-align: left; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.wt-tile.on { border-color: var(--brand); }
+.wt-l { font-size: 13px; font-weight: 800; color: var(--ink-3); }
+.wt-v { font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 1.1; }
+.wt-v small { font-family: var(--font); font-size: 13px; font-weight: 700; color: var(--ink-3); }
+.wt-s { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.wt-t { font-size: 12px; color: var(--ink-3); }
+.wt-hist { margin-top: 12px; display: grid; gap: 6px; }
+.wt-bars { display: grid; grid-template-columns: repeat(28, 1fr); gap: 2px; height: 64px; align-items: end; border-bottom: 1px solid var(--line); }
+.wt-bar { height: 100%; display: flex; align-items: flex-end; }
+.wt-bar i { display: block; width: 100%; background: var(--st-aberta); border-radius: 3px 3px 0 0; }
+.wt-bar.today { box-shadow: inset 0 -3px 0 var(--ink); }
+.int-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; }

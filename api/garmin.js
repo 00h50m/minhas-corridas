@@ -31,6 +31,7 @@ export function validKey(k) {
   return typeof k === 'string' && k.length >= 8 && k.length <= 600 && /^[\x21-\x7e]+$/.test(k)
 }
 
+const addDays = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
 const isoDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)
 
 function sameOrigin(req) {
@@ -140,6 +141,8 @@ function dailyList(data) {
   return []
 }
 
+const HRV_STATUS = ['BALANCED', 'UNBALANCED', 'LOW', 'POOR']
+
 /** Um dia de sono/bem-estar, aceitando os nomes de campo mais comuns do Garmin Connect. */
 export function wellnessDay(raw) {
   const o = raw?.dailySleepDTO ?? raw
@@ -152,13 +155,25 @@ export function wellnessDay(raw) {
     bbWake: pick(o, ['bodyBatteryAtWakeTime', 'bodyBatteryWakeValue', 'wakeBodyBattery']),
     bbHigh: pick(o, ['bodyBatteryHighestValue', 'highestBodyBattery', 'bodyBatteryHigh']),
     bbLow: pick(o, ['bodyBatteryLowestValue', 'lowestBodyBattery']),
-    rhr: pick(o, ['restingHeartRate', 'restingHeartRateValue', 'restingHR'])
+    rhr: pick(o, ['restingHeartRate', 'restingHeartRateValue', 'restingHR']),
+    // HRV (resumo diário do /hrv-service): média da última noite, média de 7 dias e a faixa do seu normal
+    hrv: pick(o, ['lastNightAvg', 'hrvSummary.lastNightAvg']),
+    hrvWeek: pick(o, ['weeklyAvg', 'hrvSummary.weeklyAvg']),
+    hrvLow: pick(o, ['baseline.balancedLow', 'hrvSummary.baseline.balancedLow']),
+    hrvHigh: pick(o, ['baseline.balancedUpper', 'hrvSummary.baseline.balancedUpper'])
   }
+  const st = String(o.status ?? o.hrvSummary?.status ?? '').toUpperCase()
+  if (d.hrv != null && HRV_STATUS.includes(st)) d.hrvStatus = st.toLowerCase()
   // Série do dia ([[hora, valor], ...] ou [{ value }]): o pico da carga.
   const series = Array.isArray(o.bodyBatteryValuesArray) ? o.bodyBatteryValuesArray : Array.isArray(o.bodyBatteryValues) ? o.bodyBatteryValues : null
   if (series && d.bbHigh == null) {
     const vals = series.map((x) => (Array.isArray(x) ? x[1] : x?.value ?? x?.bodyBatteryLevel)).filter((v) => typeof v === 'number' && v >= 0 && v <= 100)
     if (vals.length) { d.bbHigh = Math.max(...vals); d.bbLow = d.bbLow ?? Math.min(...vals) }
+  }
+  // Valor mais recente da série do dia: a energia “agora” (só faz sentido no dia de hoje)
+  if (series) {
+    const last = [...series].reverse().map((x) => (Array.isArray(x) ? x[1] : x?.value ?? x?.bodyBatteryLevel)).find((v) => typeof v === 'number' && v >= 0 && v <= 100)
+    if (last != null) d.bbLast = last
   }
   return Object.entries(d).filter(([k, v]) => k !== 'date' && typeof v === 'number').length ? d : null
 }
@@ -275,14 +290,19 @@ export async function handleGarmin(req, { fetchImpl = fetch, now = Date.now() } 
           return null
         }
       }
-      const [sleep, daily, bb] = await Promise.all([
+      // HRV: GET /hrv-service/hrv/daily/{início}/{fim} (cliente oficial garmin/connect-personal-api-python),
+      // em blocos de até 14 dias para não passar de limites de período.
+      const hrvRanges = []
+      for (let a = b.start; a <= b.end; a = addDays(a, 14)) hrvRanges.push([a, addDays(a, 13) < b.end ? addDays(a, 13) : b.end])
+      const [sleep, daily, bb, ...hrv] = await Promise.all([
         get(`/sleep-service/sleep/dailySleepSummariesByDate?${q}`),
         get(`/usersummary-service/v2/dailysummaries?${q}`),
-        get(`/wellness-service/wellness/bodyBattery/reports/daily?${q}`)
+        get(`/wellness-service/wellness/bodyBattery/reports/daily?${q}`),
+        ...hrvRanges.slice(0, 5).map(([a, z]) => get(`/hrv-service/hrv/daily/${a}/${z}`))
       ])
-      const days = mergeWellness(dailyList(sleep), dailyList(daily), dailyList(bb))
+      const days = mergeWellness(dailyList(sleep), dailyList(daily), dailyList(bb), ...hrv.map(dailyList))
       const keysOf = (d) => { const l = dailyList(d); const first = l[0]?.dailySleepDTO ?? l[0]; return first && typeof first === 'object' ? Object.keys(first).slice(0, 20) : d && typeof d === 'object' ? Object.keys(d).slice(0, 12) : [] }
-      const shape = days.length ? null : { sleep: keysOf(sleep), daily: keysOf(daily), bb: keysOf(bb) }
+      const shape = days.length ? null : { sleep: keysOf(sleep), daily: keysOf(daily), bb: keysOf(bb), hrv: keysOf(hrv[0]) }
       return { status: 200, body: { days, ...(shape ? { shape } : {}) } }
     }
     if (b.action === 'cycle') {

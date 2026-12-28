@@ -1,6 +1,10 @@
 // Painel da atleta: como estou chegando na próxima prova. Junta o que o app já sabe, sem inventar números.
+import { Suspense, lazy, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../services/store.js'
+import WeekAgenda from '../components/WeekAgenda.jsx'
+// Mês: o mesmo calendário da aba Treinos (com remanejar), carregado só quando aberto.
+const WorkoutMonth = lazy(() => import('../components/WorkoutMonth.jsx'))
 import { EmptyState, TopBar } from '../components/ui.jsx'
 import { nextRacePanel, weekPanel } from '../lib/painel.js'
 import { LEVEL_LABEL } from '../lib/estimates.js'
@@ -110,6 +114,24 @@ function WeekCard({ w, today }) {
   )
 }
 
+const calMemo = { view: 'semana' }
+
+/** Calendário com corrida, musculação e provas: semana em lista ou o mês da aba Treinos. */
+function CalendarCard({ workouts, races, today }) {
+  const [view, setViewState] = useState(calMemo.view)
+  const setView = (v) => { calMemo.view = v; setViewState(v) }
+  return (
+    <div className="painel-cal" data-testid="painel-cal">
+      <div className="section-title"><h2>Calendário</h2><Link to="/treinos/planejar">Planejar</Link></div>
+      <div className="tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={view === 'semana'} onClick={() => setView('semana')} data-testid="cal-week">Semana</button>
+        <button type="button" role="tab" aria-selected={view === 'mes'} onClick={() => setView('mes')} data-testid="cal-month">Mês</button>
+      </div>
+      {view === 'semana' ? <WeekAgenda workouts={workouts} races={races} today={today} /> : <Suspense fallback={<div className="card muted small">Abrindo o mês…</div>}><WorkoutMonth workouts={workouts} races={races} today={today} /></Suspense>}
+    </div>
+  )
+}
+
 export default function Painel() {
   const { races, goals, workouts } = useStore()
   const today = todayISO()
@@ -129,6 +151,7 @@ export default function Painel() {
           />
         )}
         <WeekCard w={week} today={today} />
+        <CalendarCard workouts={workouts} races={races} today={today} />
       </div>
     </>
   )

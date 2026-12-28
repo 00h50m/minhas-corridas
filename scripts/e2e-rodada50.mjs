@@ -1,6 +1,6 @@
-// Rodada 50: Painel da atleta, fases 1 e 2 — aba nova, próxima prova (dias, distância, meta) e "no rumo"
+// Rodada 50: Painel da atleta, fases 1 a 3 — aba nova, próxima prova (dias, distância, meta) e "no rumo"
 // (ritmo previsto pelas provas × meta; corridas feitas × planejadas nas últimas 4 semanas) e a semana
-// (planejado × feito, km de corrida, musculação do app e do relógio). Data fixa: 28/12/2026.
+// (planejado × feito, km de corrida, musculação do app e do relógio) e o calendário (semana em lista e mês). Data fixa: 28/12/2026.
 // Uso: npm run build && npx vite preview --port 4173 & node scripts/e2e-rodada50.mjs
 import puppeteer from 'puppeteer-core'
 
@@ -98,6 +98,39 @@ await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
 await has('[data-testid=painel-week]', ['sem treino', 'sem corrida', 'sem musculação', 'Planejar a semana'])
 await lacks('[data-testid=painel-week]', ['0 km', '0 de 0'])
 ok('Semana vazia: “sem treino / sem corrida / sem musculação”, nada de 0 inventado')
+
+// 8. Calendário: semana em lista (corrida, musculação e prova) e o mês
+const sab = { id: 'c', name: 'Prova Exemplo C', status: 'inscrita', state: 'SP', city: 'Itu', date: '2027-01-02', distanceKm: 10 }
+await seed([done, next, sab], [
+  W('c1', '2026-12-28', 'feito', 6.2), W('c2', '2026-12-30', 'planejado'), G('c3', '2026-12-29', 'feito'), W('c4', '2027-01-06', 'planejado'), W('c5', '2026-12-27', 'pulado')
+])
+await p.goto(BASE + '/painel', { waitUntil: 'networkidle0' })
+await p.waitForSelector('[data-testid=week-agenda]')
+await has('[data-testid=week-agenda]', ['Esta semana', '28/12 – 03/01'])
+await has('[data-testid=wa-day-2026-12-28]', ['Seg', 'Rodagem', '6,2km', 'feito'])
+await has('[data-testid=wa-day-2026-12-29]', ['Academia', 'feito'])
+await has('[data-testid=wa-day-2026-12-30]', ['Rodagem', 'planejado'])
+await has('[data-testid=wa-day-2027-01-02]', ['Prova Exemplo C', 'prova'])
+await has('[data-testid=wa-day-2026-12-31]', ['—'])
+await p.evaluate(() => document.querySelector('[data-testid=painel-cal]').scrollIntoView({ block: 'start' }))
+await p.screenshot({ path: `${SHOTS}/r50-cal-semana.png` })
+await p.$eval('[data-testid=week-agenda] [aria-label="Próxima semana"]', (e) => e.click())
+await has('[data-testid=week-agenda]', ['Próxima semana', '04/01 – 10/01', 'Voltar para esta semana'])
+await has('[data-testid=wa-day-2027-01-06]', ['Rodagem', 'planejado'])
+await p.$eval('[data-testid=week-agenda] [aria-label="Semana anterior"]', (e) => e.click())
+await p.$eval('[data-testid=week-agenda] [aria-label="Semana anterior"]', (e) => e.click())
+await has('[data-testid=wa-day-2026-12-27]', ['Rodagem', 'não fiz'])
+ok('Calendário · semana: corrida feita (6,2 km), musculação, corrida planejada, prova no sábado, dia vazio “—”; navega entre semanas')
+await p.$eval('[data-testid=cal-month]', (e) => e.click())
+await p.waitForSelector('[data-testid=wk-month]')
+await has('[data-testid=wk-month]', ['Dezembro 2026'])
+const raceIc = await p.$$eval('[data-testid=wm-day-2027-01-02] .wm-race', (x) => x.length)
+if (raceIc !== 1) throw new Error('Mês deveria mostrar a prova em 02/01')
+const items = await p.$$eval('[data-testid=wm-day-2026-12-29] [data-testid=wm-item]', (x) => x.length)
+if (items !== 1) throw new Error('Mês deveria mostrar a musculação em 29/12')
+await p.evaluate(() => document.querySelector('[data-testid=painel-cal]').scrollIntoView({ block: 'start' }))
+await p.screenshot({ path: `${SHOTS}/r50-cal-mes.png` })
+ok('Calendário · mês: o mesmo calendário da aba Treinos, com a prova e a musculação')
 
 if (errors.length) throw new Error('Erros no console:\n' + errors.join('\n'))
 await browser.close()

@@ -1733,3 +1733,16 @@ details.link-import { margin-top: 0; }
 .painel-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .painel-rows { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
 .painel-row { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; }
+.wa-days { list-style: none; margin: 8px 0 0; padding: 0; }
+.wa-day { display: grid; grid-template-columns: 40px 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); align-items: start; }
+.wa-day.today .wa-date { color: var(--brand-ink); }
+.wa-date { display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--ink-3); font-weight: 700; line-height: 1.15; }
+.wa-date b { font-size: 18px; color: inherit; }
+.wa-day:not(.today) .wa-date b { color: var(--ink); }
+.wa-items { display: grid; gap: 6px; min-width: 0; padding-top: 2px; }
+.wa-item { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-size: 14px; min-width: 0; }
+.wa-item .wm-ic { width: 24px; height: 24px; flex: none; }
+.wa-item .wm-ic svg { width: 15px; height: 15px; }
+.wa-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa-item .wm-tag { flex: none; }
+.painel-cal .tabs { margin-bottom: 10px; }

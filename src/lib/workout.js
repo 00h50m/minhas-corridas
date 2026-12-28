@@ -92,6 +92,23 @@ export function emptyWorkout() {
   return { id: null, name: '', sport: 'corrida', plannedMin: null, exercises: [], date: null, moves: [], status: 'planejado', raceId: null, goalId: null, notes: '', items: [], result: null, createdAt: null, updatedAt: null }
 }
 
+export const ORIGINS = ['manual', 'relogio', 'arquivo']
+export const ORIGIN_LABEL = { manual: 'registro manual', relogio: 'relógio', arquivo: 'arquivo do relógio' }
+
+/**
+ * De onde veio o treino feito: relogio | arquivo | manual (null se ainda não foi feito).
+ * Dados do relógio prevalecem: um registro manual completado pelo Garmin passa a ser 'relogio'.
+ */
+export function originOf(w) {
+  if (w?.status !== 'feito') return null
+  if (w.result?.garminId) return 'relogio'
+  if (w.result?.fileName) return 'arquivo'
+  return 'manual'
+}
+
+/** Treino feito à mão, ainda sem dados do relógio: pode ser completado pela atividade do relógio (sem duplicar). */
+export const isManualDone = (w) => originOf(w) === 'manual'
+
 export function normalizeWorkout(raw) {
   const w = { ...emptyWorkout(), ...(raw && typeof raw === 'object' ? raw : {}) }
   w.name = str(w.name, 60)
@@ -122,6 +139,8 @@ export function normalizeWorkout(raw) {
     : null
   w.items = w.sport === 'corrida' ? (Array.isArray(w.items) ? w.items : []).map(normalizeItem).filter(Boolean).slice(0, 30) : []
   w.result = normalizeResult(w.result)
+  // Origem do registro de feito: manual (registro rápido / marcado à mão), relogio (Garmin) ou arquivo (.FIT/.GPX…)
+  w.origin = ORIGINS.includes(w.origin) ? w.origin : null
   return w
 }
 
@@ -149,7 +168,8 @@ function normalizeResult(r) {
     hrHist: Array.isArray(r.hrHist) && r.hrHist.length === 32 && r.hrHist.every((x) => Number.isFinite(x) && x >= 0 && x < 86400) ? r.hrHist.map(Math.round) : null,
     garminId: typeof r.garminId === 'string' && /^\d{1,20}$/.test(r.garminId) ? r.garminId : null,
     track: typeof r.track === 'string' && r.track.length <= 12000 && /^[\x3f-\x7e]+$/.test(r.track) ? r.track : null,
-    effort: num(Number(r.effort), 1, 10),
+    // Esforço percebido 0 (nada) a 10 (máximo); vazio = não informado (não é 0)
+    effort: r.effort == null || r.effort === '' ? null : num(Math.round(Number(r.effort)), 0, 10),
     notes: str(r.notes, 1000)
   }
 }

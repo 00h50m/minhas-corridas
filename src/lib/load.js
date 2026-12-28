@@ -23,7 +23,7 @@ export function activityLoad(w, zones = null) {
     const z = zoneOf(r.avgHr, zones)
     if (z) return Math.round(min * z)
   }
-  if (r?.effort) return Math.round(min * (r.effort / 2))
+  if (r?.effort != null) return Math.round(min * (r.effort / 2))
   return Math.round(min * base)
 }
 

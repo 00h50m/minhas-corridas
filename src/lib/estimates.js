@@ -26,3 +26,6 @@ export function combineLevels(levels) {
 }
 
 export const LEVEL_LABEL = { ok: 'No rumo', perto: 'Perto', atencao: 'Atenção' }
+
+/** Tendência do esforço: média dos últimos 7 dias × 7 dias anteriores; diferença de 1 ponto ou mais muda. */
+export const EFFORT_TREND = { days: 7, delta: 1, history: 28 }

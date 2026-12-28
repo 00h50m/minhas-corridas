@@ -167,8 +167,9 @@ export function syncGarmin({ force = false, full = false } = {}) {
       if (alreadyImported(ws, a)) { linked++; continue }
       const { auto, candidates } = matchActivity(ws, activityDate(a), x.sport)
       if (auto) {
-        saveWorkout({ ...auto, status: 'feito', result: resultFrom(a, auto.result) })
-        lines.push(`“${auto.name}” marcado como feito${a.distanceKm ? ` (${String(a.distanceKm.toFixed(2)).replace('.', ',')} km, ${fmtSec(a.elapsedSec)})` : ` (${fmtSec(a.elapsedSec)})`}.`)
+        const was = auto.status === 'feito'
+        saveWorkout({ ...auto, status: 'feito', origin: 'relogio', result: resultFrom(a, auto.result) })
+        lines.push(`“${auto.name}” ${was ? 'completado com os dados do relógio' : 'marcado como feito'}${a.distanceKm ? ` (${String(a.distanceKm.toFixed(2)).replace('.', ',')} km, ${fmtSec(a.elapsedSec)})` : ` (${fmtSec(a.elapsedSec)})`}.`)
         imported++
       } else if (!candidates.length) {
         const fw = freeWorkout(a)

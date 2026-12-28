@@ -1,6 +1,6 @@
 // Atividade do relógio → treino planejado: o do mesmo dia (se for um só) ou candidatos próximos para escolher.
 import { daysBetween, toISODate } from './dates.js'
-import { normalizeWorkout, sportOf } from './workout.js'
+import { isManualDone, normalizeWorkout, sportOf } from './workout.js'
 
 /** Esporte do arquivo do relógio → tipo de atividade do app. */
 export function sportFromFile(a) {
@@ -29,10 +29,13 @@ export const activityDate = (a) => toISODate(new Date(a.startTime))
 /**
  * { auto: treino | null, candidates: [treinos] }
  * auto: único treino ainda sem resultado no mesmo dia. candidates: sem resultado, até 3 dias de diferença, mais perto primeiro.
+ * Treino já marcado como feito à mão (registro rápido), sem dados do relógio, no mesmo dia e modalidade, também
+ * recebe a atividade: o relógio completa o registro manual em vez de criar outro (sem duplicar).
  */
 export function matchActivity(workouts, date, sport = 'corrida') {
   const open = workouts.filter((w) => w.date && w.status !== 'feito' && !w.result && (w.sport ?? 'corrida') === sport)
-  const sameDay = open.filter((w) => w.date === date)
+  const manual = workouts.filter((w) => w.date === date && isManualDone(w) && (w.sport ?? 'corrida') === sport)
+  const sameDay = [...open.filter((w) => w.date === date), ...manual]
   const candidates = open
     .map((w) => ({ w, d: Math.abs(daysBetween(date, w.date)) }))
     .filter((x) => x.d <= 3)
@@ -57,6 +60,7 @@ export function freeWorkout(a) {
   return {
     ...normalizeWorkout({ name: (a.title || `${label} ${date.slice(8, 10)}/${date.slice(5, 7)}`).slice(0, 60), date, status: 'feito', sport, plannedMin: min, items: [{ type: 'corrida', duration: { kind: 'time', value: min * 60 } }] }),
     status: 'feito',
+    origin: a.garminId ? 'relogio' : 'arquivo',
     result: resultFrom(a)
   }
 }

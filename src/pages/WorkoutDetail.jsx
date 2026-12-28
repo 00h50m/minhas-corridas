@@ -8,7 +8,7 @@ import { Sheet, TopBar, useUI } from '../components/ui.jsx'
 import { IconDownload, IconEdit, IconHeart, IconMove, IconStopwatch, IconStory, IconTrash, IconUpload, IconWatch, SportIcon } from '../components/Icons.jsx'
 import { compareStrength, exLabel, planLine } from '../lib/strength.js'
 import { exerciseSummary, gymDurationSec } from '../lib/gymSession.js'
-import { STEP_BY_ID, WORKOUT_STATUSES, compareLaps, durationLabel, estimate, flatten, fmtPace, fmtSec, isRun, sportOf, targetLabel } from '../lib/workout.js'
+import { ORIGIN_LABEL, originOf, STEP_BY_ID, WORKOUT_STATUSES, compareLaps, durationLabel, estimate, flatten, fmtPace, fmtSec, isRun, sportOf, targetLabel } from '../lib/workout.js'
 import { fitFileName, workoutToFit } from '../lib/workoutFit.js'
 import { claudePrompt, garminLines, intervalsText } from '../lib/workoutShare.js'
 import CopyBox from '../components/CopyBox.jsx'
@@ -19,6 +19,7 @@ import Reschedule from '../components/Reschedule.jsx'
 import { dayLabel } from '../lib/reschedule.js'
 import { addDaysISO, formatDateBR, toISODate } from '../lib/dates.js'
 import { readActivityFile } from '../lib/activityFile.js'
+import { EFFORTS, effortLabel } from '../lib/quickLog.js'
 import { downloadBlob } from '../services/backup.js'
 
 export default function WorkoutDetail() {
@@ -71,7 +72,7 @@ function Detail({ w }) {
       const a = await readActivityFile(file)
       const result = resultFrom(a, w.result)
       const fileDate = toISODate(new Date(a.startTime))
-      saveWorkout({ ...w, status: 'feito', result, date: w.date ?? fileDate })
+      saveWorkout({ ...w, status: 'feito', origin: 'arquivo', result, date: w.date ?? fileDate })
       const notes = ['Atividade importada.']
       if (w.date && fileDate !== w.date) notes.push(`Atenção: a atividade é de ${formatDateBR(fileDate)}, e o treino estava marcado para ${formatDateBR(w.date)}.`)
       if (!result.laps.length) notes.push('O arquivo não tem voltas: a comparação passo a passo precisa do .FIT (ou .TCX) do relógio.')
@@ -105,6 +106,7 @@ function Detail({ w }) {
                 <b>Feito.</b> <span className="muted">Importe a atividade do relógio para ver duração, FC, calorias{w.sport === 'academia' ? ' e as séries' : ' e o percurso'}.</span>
               </div>
             )}
+            <EffortRow w={w} />
             <Link to={`/stories?modelo=treino&treino=${w.id}`} className="btn btn-primary btn-block" style={{ marginTop: 10 }} data-testid="wk-story"><IconStory /> Compartilhar este treino</Link>
             {w.date && <Readiness date={w.date} past style={{ marginTop: 10 }} />}
           </>
@@ -329,6 +331,21 @@ function GymLogCard({ w }) {
         })}
       </ul>
       <Link to={`/treinos/${w.id}/agora`} className="link-btn" data-testid="wk-gym-edit">Corrigir séries</Link>
+    </div>
+  )
+}
+
+/** Esforço percebido do treino feito (0 a 10; tocar de novo apaga) e a origem do registro. */
+function EffortRow({ w }) {
+  const e = w.result?.effort ?? null
+  const set = (n) => saveWorkout({ ...w, result: { ...(w.result ?? {}), effort: e === n ? null : n } })
+  const origin = originOf(w)
+  return (
+    <div className="card wk-effort" style={{ marginTop: 10 }} data-testid="wk-effort">
+      <div className="painel-row-head small"><b>Esforço {e != null ? `${e}/10 · ${effortLabel(e)}` : '(0 a 10)'}</b>{origin && <span className="muted" data-testid="wk-origin">{ORIGIN_LABEL[origin]}</span>}</div>
+      <div className="effort wk-effort-btns" role="group" aria-label="Esforço percebido de 0 a 10">
+        {EFFORTS.map((n) => <button type="button" key={n} aria-pressed={e === n} onClick={() => set(n)} data-testid={`wk-e${n}`}>{n}</button>)}
+      </div>
     </div>
   )
 }

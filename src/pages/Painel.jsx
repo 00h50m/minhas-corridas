@@ -9,6 +9,9 @@ import { EmptyState, TopBar } from '../components/ui.jsx'
 import { activityDays, nextRacePanel, recentActivities, weekPanel } from '../lib/painel.js'
 import YearMap from '../components/YearMap.jsx'
 import Performance from '../components/Performance.jsx'
+import EffortCard from '../components/EffortCard.jsx'
+// Registro rápido: abre por cima (folha), carrega quando tocado.
+const QuickLog = lazy(() => import('../components/QuickLog.jsx'))
 import { IconFlag, IconWatch, SportIcon } from '../components/Icons.jsx'
 import { LEVEL_LABEL } from '../lib/estimates.js'
 import { countdownLabel, formatDateBR, todayISO } from '../lib/dates.js'
@@ -170,6 +173,7 @@ export default function Painel() {
   const today = todayISO()
   const data = nextRacePanel({ races, goals, workouts, today })
   const week = weekPanel(workouts, today)
+  const [logging, setLogging] = useState(false)
   return (
     <>
       <TopBar title="Painel" sub="Como estou chegando na próxima prova" />
@@ -183,6 +187,9 @@ export default function Painel() {
             action={<Link to="/corridas" className="btn btn-primary">Ver corridas</Link>}
           />
         )}
+        <div className="section-title"><h2>Esforço e sequência</h2></div>
+        <EffortCard workouts={workouts} days={activityDays(workouts, races)} today={today} onLog={() => setLogging(true)} />
+        {logging && <Suspense fallback={null}><QuickLog workouts={workouts} today={today} onClose={() => setLogging(false)} /></Suspense>}
         <WeekCard w={week} today={today} />
         <CalendarCard workouts={workouts} races={races} today={today} />
         <ConstancyCard workouts={workouts} races={races} today={today} />

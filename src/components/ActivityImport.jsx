@@ -22,8 +22,9 @@ export default function ActivityImport({ compact = false }) {
   const gq = (g?.pending ?? []).map((p) => ({ a: p.a, garmin: true, candidates: p.candidateIds.map(getWorkout).filter((w) => w && w.status !== 'feito' && !w.result) }))
   const all = [...queue, ...gq]
   const attach = (w, a) => {
-    saveWorkout({ ...w, status: 'feito', result: resultFrom(a, w.result) })
-    return `${a.title || a.fileName}: “${w.name}” marcado como feito (${String(a.distanceKm.toFixed(2)).replace('.', ',')} km, ${fmtSec(a.elapsedSec)}).`
+    const was = w.status === 'feito'
+    saveWorkout({ ...w, status: 'feito', origin: a.garminId ? 'relogio' : 'arquivo', result: resultFrom(a, w.result) })
+    return `${a.title || a.fileName}: “${w.name}” ${was ? 'completado com os dados do relógio' : 'marcado como feito'} (${String(a.distanceKm.toFixed(2)).replace('.', ',')} km, ${fmtSec(a.elapsedSec)}).`
   }
   const onFiles = async (e) => {
     const files = [...(e.target.files ?? [])]

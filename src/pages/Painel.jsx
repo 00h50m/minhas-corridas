@@ -13,6 +13,7 @@ import EffortCard from '../components/EffortCard.jsx'
 import FatigueCard from '../components/FatigueCard.jsx'
 import WatchCard, { Integrations } from '../components/WatchCard.jsx'
 import ReadinessCard from '../components/ReadinessCard.jsx'
+import AiCard from '../components/AiCard.jsx'
 // Registro rápido: abre por cima (folha), carrega quando tocado.
 const QuickLog = lazy(() => import('../components/QuickLog.jsx'))
 import { IconFlag, IconWatch, SportIcon } from '../components/Icons.jsx'
@@ -199,6 +200,8 @@ export default function Painel() {
         {logging && <Suspense fallback={null}><QuickLog workouts={workouts} today={today} onClose={() => setLogging(false)} /></Suspense>}
         <div className="section-title"><h2>Fadiga muscular</h2></div>
         <FatigueCard workouts={workouts} races={races} today={today} />
+        <div className="section-title"><h2>Sugestões da IA</h2></div>
+        <AiCard races={races} goals={goals} workouts={workouts} today={today} />
         <WeekCard w={week} today={today} />
         <CalendarCard workouts={workouts} races={races} today={today} />
         <ConstancyCard workouts={workouts} races={races} today={today} />

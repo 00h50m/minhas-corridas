@@ -1867,3 +1867,18 @@ details.link-import { margin-top: 0; }
 .wt-bar i { display: block; width: 100%; background: var(--st-aberta); border-radius: 3px 3px 0 0; }
 .wt-bar.today { box-shadow: inset 0 -3px 0 var(--ink); }
 .int-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; }
+/* Prontidão */
+.rs-top { display: flex; align-items: center; gap: 14px; }
+.rs-ring { width: 104px; height: 104px; flex: none; }
+.rs-track { fill: none; stroke: var(--surface-2); stroke-width: 9; }
+.rs-val { fill: none; stroke-width: 9; stroke-linecap: round; stroke: var(--fat-rest); }
+.rs-moderada .rs-val { stroke: var(--fat-rec); } .rs-leve .rs-val { stroke: var(--fat-hot); }
+.rs-num { font-family: var(--display); font-size: 30px; font-weight: 800; fill: var(--ink); text-anchor: middle; dominant-baseline: middle; }
+.rs-of { font-size: 10px; font-weight: 700; fill: var(--ink-3); text-anchor: middle; }
+.rs-sum { display: grid; gap: 4px; }
+.rs-level { font-size: 20px; }
+.rs-parts { list-style: none; margin: 12px 0 6px; padding: 0; display: grid; gap: 8px; }
+.rs-parts li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 14px; }
+.rs-pts { font-weight: 800; color: var(--ink-3); white-space: nowrap; }
+.rs-pts.neg { color: var(--brand-ink); }
+.rs-bars i { background: var(--fat-rest); }

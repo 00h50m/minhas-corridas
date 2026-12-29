@@ -55,3 +55,21 @@ export const FATIGUE = {
 
 /** Relógio: tendência = média dos últimos 7 dias × 7 anteriores (mínimo de dias com dado em cada semana; diferença mínima). */
 export const WATCH_TREND = { days: 7, minDays: 3, history: 28, delta: { energia: 5, sono: 1800, hrv: 3, fcr: 2 } }
+
+/**
+ * Prontidão 0 a 100 (estimativa, não diagnóstico; não muda nem prescreve o treino). Começa em 100 e cada sinal
+ * desconta pontos, comparando o dia com o seu normal dos 28 dias anteriores (mínimo de `minBaseline` dias).
+ * Sem pelo menos `minWatch` sinais do relógio no dia, não há número.
+ */
+export const READINESS = {
+  baselineDays: 28,
+  minBaseline: 5,
+  minWatch: 2,
+  sleep: { max: 25, perHour: 15, refSec: 7 * 3600, lowScore: 60, lowScorePts: 5 }, // 15 pts por hora a menos que o normal; nota < 60: +5
+  hrv: { max: 25, perPct: 1, status: { low: 8, poor: 15 } }, // 1 pt por % abaixo da faixa (ou de 95% da média); status da Garmin dá um mínimo
+  rhr: { max: 15, perBpm: 3, tolerance: 1 }, // 3 pts por bpm acima do normal, depois de 1 bpm de folga
+  energy: { max: 15, ref: 70, perPt: 0.5 }, // Body Battery ao acordar abaixo de 70: 0,5 pt por ponto
+  app: { max: 20, fatigued: 4, recovering: 1, fatigueMax: 12, effort: [[8, 8], [6, 4]] }, // fadiga muscular e esforço dos 2 dias anteriores
+  levels: [[75, 'pronta'], [50, 'moderada'], [0, 'leve']],
+  morningHour: 7 // a fadiga é a da manhã do dia
+}

@@ -53,6 +53,12 @@ export const FATIGUE = {
   }
 }
 
+/**
+ * Carga do período no corpo (sem recuperação): soma os mesmos pontos da fadiga em 7 ou 28 dias. A cor é relativa ao
+ * grupo mais trabalhado: a partir de `high` × o maior = alta; de `mid` = média; abaixo = baixa; 0 = nenhuma.
+ */
+export const LOAD = { windows: [7, 28], high: 0.66, mid: 0.33 }
+
 /** Relógio: tendência = média dos últimos 7 dias × 7 anteriores (mínimo de dias com dado em cada semana; diferença mínima). */
 export const WATCH_TREND = { days: 7, minDays: 3, history: 28, delta: { energia: 5, sono: 1800, hrv: 3, fcr: 2 } }
 

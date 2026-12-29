@@ -1,9 +1,10 @@
 // Fadiga muscular estimada pelos treinos registrados: séries de musculação (ficha anotada, séries do relógio ou,
 // sem nada anotado, a ficha planejada do treino feito) e o tempo de corrida, bike, caminhada e natação.
 // É uma estimativa (fórmulas em estimates.js), não diagnóstico.
-import { FATIGUE } from './estimates.js'
+import { FATIGUE, LOAD } from './estimates.js'
 import { addDaysISO } from './dates.js'
 import { gymDurationSec, gymSets } from './gymSession.js'
+import { plannedSec } from './workout.js'
 
 /** Grupos musculares do modelo 3D (nomes dos materiais) com o nome em português e a vista em que aparecem. */
 export const MUSCLES = [
@@ -104,8 +105,8 @@ const realSec = (w) => w.result?.elapsedSec ?? (w.gymLog?.entries?.length ? gymD
  * Estímulos dos últimos dias: [{ date, name, kind, muscles: { id: pontos }, detail }]; sem estímulo, fora.
  * skipped: treinos feitos que não dá para estimar (sem tempo ou sem exercícios reconhecidos).
  */
-export function stimuli(workouts = [], races = [], today) {
-  const from = addDaysISO(today, -(FATIGUE.windowDays - 1))
+export function stimuli(workouts = [], races = [], today, windowDays = FATIGUE.windowDays) {
+  const from = addDaysISO(today, -(windowDays - 1))
   const out = []
   const skipped = []
   const unknown = new Set()
@@ -129,10 +130,12 @@ export function stimuli(workouts = [], races = [], today) {
       }
       detail = n ? `${n} séries${s.from === 'ficha' ? ' (pela ficha)' : ''}` : null
     } else if (FATIGUE.perHour[sport]) {
-      const sec = realSec(w)
+      // sem tempo registrado: usa o tempo planejado do treino, e diz que é pelo planejado
+      const real = realSec(w)
+      const sec = real > 0 ? real : plannedSec(w)
       if (sec > 0) {
         for (const [id, v] of Object.entries(FATIGUE.perHour[sport])) add(id, v * hoursOf(sec) * k)
-        detail = `${Math.round(sec / 60)} min`
+        detail = `${Math.round(sec / 60)} min${real > 0 ? '' : ' (pelo planejado)'}`
       }
     }
     if (Object.keys(muscles).length) out.push({ date: w.date, name: w.name, sport, muscles, detail, id: w.id })
@@ -183,4 +186,26 @@ export function stateCounts(f) {
   const c = { fatigado: 0, recuperando: 0, descansado: 0 }
   for (const m of Object.values(f.muscles)) c[m.state]++
   return c
+}
+
+const round1 = (n) => Math.round(n * 10) / 10
+
+/**
+ * Carga do período (7 ou 28 dias), sem descontar a recuperação: quanto cada grupo foi trabalhado.
+ * { hasData, days, max, muscles: { id: { points, sessions, level, last } }, skipped, unknown }
+ * level: alta | media | baixa (em relação ao grupo mais trabalhado no período) ou nenhuma (0 pontos).
+ */
+export function muscleLoad(workouts, races, today, days = LOAD.windows[0]) {
+  const st = stimuli(workouts, races, today, days)
+  const muscles = {}
+  for (const m of MUSCLES) {
+    const hits = st.list.filter((s) => s.muscles[m.id])
+    muscles[m.id] = { points: round1(hits.reduce((a, s) => a + s.muscles[m.id], 0)), sessions: hits.length, last: hits.slice(0, 3).map((s) => ({ date: s.date, name: s.name, detail: s.detail, sport: s.sport })) }
+  }
+  const max = Math.max(0, ...Object.values(muscles).map((x) => x.points))
+  for (const x of Object.values(muscles)) {
+    const r = max ? x.points / max : 0
+    x.level = x.points <= 0 ? 'nenhuma' : r >= LOAD.high ? 'alta' : r >= LOAD.mid ? 'media' : 'baixa'
+  }
+  return { hasData: st.list.length > 0, days, max, muscles, skipped: st.skipped, unknown: st.unknown }
 }

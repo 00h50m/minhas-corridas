@@ -1,6 +1,6 @@
 // Painel da atleta, fase 7: fadiga muscular estimada (exercício → músculo, corrida nas pernas, recuperação).
 import { describe, expect, it } from 'vitest'
-import { MUSCLES, muscleFatigue, musclesOf, stateCounts, stimuli, strengthSetsOf } from './fatigue.js'
+import { MUSCLES, muscleFatigue, muscleLoad, musclesOf, stateCounts, stimuli, strengthSetsOf } from './fatigue.js'
 
 const TODAY = '2026-12-28'
 const NOW = new Date('2026-12-28T18:00:00').getTime() // 6 h depois do meio-dia
@@ -72,5 +72,36 @@ describe('fadiga', () => {
     const u = muscleFatigue([gym('a', TODAY, [{ name: 'Movimento novo', sets: 3 }, { name: 'Rosca martelo', sets: 3 }])], [], TODAY, NOW)
     expect(u.unknown).toEqual(['Movimento novo'])
     expect(stateCounts(u)).toEqual({ fatigado: 0, recuperando: 1, descansado: 16 })
+  })
+})
+
+describe('sem tempo registrado e carga do período', () => {
+  it('treino feito sem tempo usa o planejado e diz isso', () => {
+    const w = [{ id: 'p', name: 'Bike leve', date: TODAY, sport: 'bike', status: 'feito', plannedMin: 60 }]
+    const st = stimuli(w, [], TODAY)
+    expect(st.skipped).toEqual([])
+    expect(st.list[0].detail).toBe('60 min (pelo planejado)')
+    expect(st.list[0].muscles.quads).toBe(5)
+    const real = stimuli([{ ...w[0], result: { elapsedSec: 1800 } }], [], TODAY)
+    expect(real.list[0].detail).toBe('30 min')
+  })
+
+  it('carga de 7 e 28 dias soma sem recuperação e compara com o grupo mais trabalhado', () => {
+    const ws = [
+      gym('a', '2026-12-10', [{ name: 'Agachamento', sets: 6 }]),
+      gym('b', '2026-12-22', [{ name: 'Agachamento', sets: 3 }, { name: 'Rosca direta', sets: 1 }]),
+      run('r', '2026-12-26', 1800)
+    ]
+    const l7 = muscleLoad(ws, [], TODAY, 7)
+    expect(l7.hasData).toBe(true)
+    expect(l7.muscles.quads).toMatchObject({ points: 6, sessions: 2, level: 'alta' })
+    expect(l7.muscles.biceps).toMatchObject({ points: 1, sessions: 1, level: 'baixa' })
+    expect(l7.muscles.chest).toMatchObject({ points: 0, sessions: 0, level: 'nenhuma' })
+    const l28 = muscleLoad(ws, [], TODAY, 28)
+    expect(l28.muscles.quads.points).toBe(12)
+    expect(l28.muscles.quads.sessions).toBe(3)
+    // fadiga de agora já voltou a descansado, mas a carga mostra o que foi feito
+    expect(muscleFatigue(ws, [], TODAY, NOW).muscles.quads.state).toBe('descansado')
+    expect(muscleLoad([], [], TODAY, 28).hasData).toBe(false)
   })
 })

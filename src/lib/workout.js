@@ -252,7 +252,7 @@ export function doneSec(w) {
 
 /** Tempo planejado de qualquer atividade (s): estimativa dos passos na corrida, minutos nas outras. */
 export function plannedSec(w) {
-  return isRun(w) ? estimate(w.items).sec : (w.plannedMin ?? 0) * 60
+  return isRun(w) ? (Array.isArray(w.items) ? estimate(w.items).sec : 0) : (w.plannedMin ?? 0) * 60
 }
 
 /** Linha de resumo de qualquer atividade (passos na corrida; tipo e minutos nas outras). */

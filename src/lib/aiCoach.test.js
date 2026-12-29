@@ -126,7 +126,7 @@ describe('função /api/ai', () => {
     expect(params.model).toBe(DEFAULT_MODEL)
     expect(params.system).toBe(SYSTEM)
     expect(params.output_config.format.type).toBe('json_schema')
-    expect(params.fallbacks).toBe('default')
+    expect(params.fallbacks).toBeUndefined() // Haiku não tem troca automática de modelo
     expect(params.messages[0].content).toContain('"ref":"t1"')
     expect(params.messages[0].content).not.toContain('Prova Exemplo')
     expect((await handleAi(req({ summary }), { env: { ...env, AI_DAILY_LIMIT: '2' }, client, fetchImpl: okUser })).status).toBe(200)
@@ -137,8 +137,8 @@ describe('função /api/ai', () => {
     await expect(askClaude(summary, { client: reply({}, 'refusal') })).rejects.toMatchObject({ status: 502 })
     const bad = { beta: { messages: { create: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{oops' }] }) } } }
     await expect(askClaude(summary, { client: bad })).rejects.toMatchObject({ status: 502 })
-    const haiku = reply({ sugestoes: [], mencionouSintoma: false })
-    await askClaude(summary, { client: haiku, model: 'claude-haiku-5-5' })
-    expect(haiku.beta.messages.create.mock.calls[0][0].fallbacks).toBeUndefined()
+    const opus = reply({ sugestoes: [], mencionouSintoma: false })
+    await askClaude(summary, { client: opus, model: 'claude-opus-5-6' })
+    expect(opus.beta.messages.create.mock.calls[0][0].fallbacks).toBe('default')
   })
 })

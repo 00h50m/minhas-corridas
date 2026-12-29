@@ -155,12 +155,12 @@ Rode o `supabase/schema.sql` de novo sempre que ele mudar (trechos 6 a 11; é id
 
 Sem essas variáveis, o app avisa que as notificações não estão configuradas e o resto funciona normalmente. Testes: `npm test` (regras, rodada diária, funções) e `node scripts/e2e-rodada4.mjs` / `e2e-rodada5.mjs` (telas, com Supabase simulado; o push é entregue ao service worker pelo DevTools).
 
-**Sugestões da IA** — a função `api/ai.js` chama a API da Anthropic com o SDK oficial (`@anthropic-ai/sdk`), em saída estruturada (JSON Schema) e com a troca automática de modelo em caso de recusa (`fallbacks: "default"`). A chave fica só no servidor; o app manda o token de login, a função confere no Supabase e limita os pedidos por pessoa por dia. Sem `ANTHROPIC_API_KEY`, o cartão avisa que a IA não está configurada e o resto funciona.
+**Sugestões da IA** — a função `api/ai.js` chama a API da Anthropic com o SDK oficial (`@anthropic-ai/sdk`), em saída estruturada (JSON Schema); com Opus ou Sonnet, usa também a troca automática de modelo em caso de recusa (`fallbacks: "default"`). A chave fica só no servidor; o app manda o token de login, a função confere no Supabase e limita os pedidos por pessoa por dia. Sem `ANTHROPIC_API_KEY`, o cartão avisa que a IA não está configurada e o resto funciona.
 
 | Variável | O quê |
 |---|---|
 | `ANTHROPIC_API_KEY` | Chave da API criada em platform.claude.com → API Keys. **Só no Vercel**, nunca com prefixo `VITE_` |
-| `ANTHROPIC_MODEL` | Opcional. Padrão `claude-opus-5-6`; `claude-haiku-5-5` é bem mais barato |
+| `ANTHROPIC_MODEL` | Opcional. Padrão `claude-haiku-5-5` (o mais barato); `claude-opus-5-6` dá respostas melhores e custa cerca de 30 vezes mais |
 | `AI_DAILY_LIMIT` | Opcional. Pedidos por pessoa por dia (padrão 5). O teto real de gasto é o limite mensal no Console da Anthropic |
 
 ## Regras de custos

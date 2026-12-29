@@ -6,7 +6,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { supabaseEnv, userFromToken } from './_supabaseAdmin.js'
 import { RESPONSE_SCHEMA, validateSuggestions } from '../src/lib/aiCoach.js'
 
-export const DEFAULT_MODEL = 'claude-opus-5-6'
+export const DEFAULT_MODEL = 'claude-haiku-5-5'
 const MAX_BODY = 12000
 
 export const SYSTEM = `Você ajuda uma corredora amadora a ajustar a própria semana de treinos, em português do Brasil.
